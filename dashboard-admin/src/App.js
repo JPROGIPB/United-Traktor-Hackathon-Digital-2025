@@ -16,6 +16,8 @@ import FaceDatabaseManager from './components/FaceDatabaseManager';
 import MLAnalytics from './components/MLAnalytics';
 import SmartDoorControl from './components/SmartDoorControl';
 import MLCameraFeed from './components/MLCameraFeed';
+import CameraTest from './components/CameraTest';
+import CameraFeed from './components/CameraFeed';
 
 function App() {
   return (
@@ -35,6 +37,8 @@ function App() {
               <Route path="/ml-analytics" element={<MLAnalytics />} />
               <Route path="/smart-door" element={<SmartDoorControl />} />
               <Route path="/ml-camera-feed" element={<MLCameraFeed />} />
+              <Route path="/camera-test" element={<CameraTest />} />
+              <Route path="/camera-feed" element={<CameraFeed />} />
             </Routes>
           </div>
         </div>

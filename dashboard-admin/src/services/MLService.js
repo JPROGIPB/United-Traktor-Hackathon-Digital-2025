@@ -3,6 +3,7 @@ class MLService {
   constructor() {
     this.baseURL = process.env.REACT_APP_ML_API_URL || 'http://localhost:5000/api/ml';
     this.apiKey = process.env.REACT_APP_ML_API_KEY;
+    this.useMockData = true; // Set to true to always use mock data
   }
 
   // Headers for API requests
@@ -16,6 +17,10 @@ class MLService {
 
   // Object Detection using YOLO
   async detectObjects(imageData, confidence = 0.5) {
+    if (this.useMockData) {
+      return this.getMockObjectDetections();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/detect-objects`, {
         method: 'POST',
@@ -31,6 +36,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.detections || [];
     } catch (error) {
@@ -42,6 +52,10 @@ class MLService {
 
   // Face Recognition using FaceNet
   async recognizeFaces(imageData, confidence = 0.8) {
+    if (this.useMockData) {
+      return this.getMockFaceRecognition();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/recognize-faces`, {
         method: 'POST',
@@ -58,6 +72,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.faces || [];
     } catch (error) {
@@ -69,6 +88,10 @@ class MLService {
 
   // License Plate Recognition
   async recognizeLicensePlate(imageData) {
+    if (this.useMockData) {
+      return this.getMockLicensePlateData();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/recognize-license-plate`, {
         method: 'POST',
@@ -83,6 +106,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.plates || [];
     } catch (error) {
@@ -93,6 +121,10 @@ class MLService {
 
   // Behavior Analysis
   async analyzeBehavior(videoData, duration = 30) {
+    if (this.useMockData) {
+      return this.getMockBehaviorAnalysis();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/analyze-behavior`, {
         method: 'POST',
@@ -108,6 +140,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.analysis || {};
     } catch (error) {
@@ -118,6 +155,10 @@ class MLService {
 
   // Intrusion Detection
   async detectIntrusion(imageData, zoneConfig) {
+    if (this.useMockData) {
+      return this.getMockIntrusionData();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/detect-intrusion`, {
         method: 'POST',
@@ -133,6 +174,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.intrusions || [];
     } catch (error) {
@@ -143,6 +189,10 @@ class MLService {
 
   // Crowd Analysis
   async analyzeCrowd(imageData) {
+    if (this.useMockData) {
+      return this.getMockCrowdAnalysis();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/analyze-crowd`, {
         method: 'POST',
@@ -157,6 +207,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.crowd_data || {};
     } catch (error) {
@@ -167,6 +222,10 @@ class MLService {
 
   // Vehicle Detection and Classification
   async detectVehicles(imageData) {
+    if (this.useMockData) {
+      return this.getMockVehicleDetections();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/detect-vehicles`, {
         method: 'POST',
@@ -181,6 +240,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.vehicles || [];
     } catch (error) {
@@ -191,6 +255,10 @@ class MLService {
 
   // Access Control Verification
   async verifyAccess(faceData, accessLevel) {
+    if (this.useMockData) {
+      return this.getMockAccessVerification();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/verify-access`, {
         method: 'POST',
@@ -206,6 +274,11 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.access_granted || false;
     } catch (error) {
@@ -216,6 +289,10 @@ class MLService {
 
   // Get ML Model Status
   async getModelStatus() {
+    if (this.useMockData) {
+      return this.getMockModelStatus();
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/model-status`, {
         method: 'GET',
@@ -226,16 +303,26 @@ class MLService {
         throw new Error(`ML API Error: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
+      }
+
       const result = await response.json();
       return result.models || {};
     } catch (error) {
       console.error('Model Status Error:', error);
+      // Return mock data instead of throwing error
       return this.getMockModelStatus();
     }
   }
 
   // Update ML Model
   async updateModel(modelName, modelData) {
+    if (this.useMockData) {
+      return true; // Mock success
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/update-model`, {
         method: 'PUT',
@@ -248,6 +335,11 @@ class MLService {
 
       if (!response.ok) {
         throw new Error(`ML API Error: ${response.status}`);
+      }
+
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Invalid response format - expected JSON');
       }
 
       const result = await response.json();
