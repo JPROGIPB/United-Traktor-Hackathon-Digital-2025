@@ -7,7 +7,7 @@ const CameraFeed = () => {
       id: 1,
       name: 'Kamera Utama',
       status: 'Live',
-      streamUrl: 'http://example.com/stream1'
+      streamUrl: 'https://bsw.kotabogor.go.id/cctv/2/detail'
     },
     {
       id: 2,
