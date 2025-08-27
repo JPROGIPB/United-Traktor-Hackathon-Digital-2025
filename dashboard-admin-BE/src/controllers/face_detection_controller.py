@@ -1,49 +1,57 @@
-from flask import Blueprint, jsonify, Response
+from flask import Blueprint, request, jsonify
+from flask_cors import cross_origin
 import cv2
-from services.face_detection_service import FaceDetectionService
-from services.camera_service import CameraService
+import face_recognition
+import numpy as np
+import base64
+from PIL import Image
+import io
 
 face_detection_bp = Blueprint('face_detection', __name__)
-face_detector = FaceDetectionService()
-camera = CameraService()
 
-def generate_frames():
-    while True:
-        success, frame = camera.get_frame()
-        if not success:
-            break
+@face_detection_bp.route('/detect_faces', methods=['POST'])
+@cross_origin()
+def detect_faces():
+    try:
+        # Get image data from request
+        data = request.json
+        image_data = data['image'].split(',')[1]
         
-        face_locations, face_names = face_detector.detect_faces(frame)
+        # Convert base64 to image
+        image_bytes = base64.b64decode(image_data)
+        image = Image.open(io.BytesIO(image_bytes))
+        frame = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
         
-        # Gambar kotak di sekitar wajah
-        for (top, right, bottom, left), name in zip(face_locations, face_names):
-            cv2.rectangle(frame, (left, top), (right, bottom), (0, 255, 0), 2)
-            cv2.putText(frame, name, (left, top - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 255, 0), 2)
+        # Convert to RGB for face_recognition
+        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         
-        ret, buffer = cv2.imencode('.jpg', frame)
-        frame = buffer.tobytes()
-        yield (b'--frame\r\n'
-               b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
-
-@face_detection_bp.route('/video_feed')
-def video_feed():
-    return Response(generate_frames(),
-                   mimetype='multipart/x-mixed-replace; boundary=frame')
-
-class FaceDetectionController:
-    def __init__(self, face_detection_service):
-        self.face_detection_service = face_detection_service
-
-    def process_image(self, image):
-        # Process the image for face detection
-        results = self.face_detection_service.detect_faces(image)
-        return results
-
-    def get_face_detection_results(self, request):
-        # Handle the request for face detection
-        image = request.files['image']
-        results = self.process_image(image)
-        return {
+        # Detect faces
+        face_locations = face_recognition.face_locations(rgb_frame)
+        print(f"Found {len(face_locations)} faces")
+        
+        # Return results
+        faces = []
+        for idx, (top, right, bottom, left) in enumerate(face_locations):
+            faces.append({
+                'id': idx + 1,
+                'location': {
+                    'top': int(top),
+                    'right': int(right),
+                    'bottom': int(bottom),
+                    'left': int(left)
+                },
+                'name': f'Face {idx + 1}'
+            })
+        
+        return jsonify({
             'success': True,
-            'data': results
-        }
+            'faces': faces,
+            'count': len(faces)
+        })
+        
+    except Exception as e:
+        print(f"Error: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
