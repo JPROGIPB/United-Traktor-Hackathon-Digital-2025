@@ -789,3 +789,17 @@
     border-bottom-color: #718096;
   }
 }
+
+.camera-select {
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  margin-right: 10px;
+  background-color: white;
+  cursor: pointer;
+}
+
+.camera-select:disabled {
+  background-color: #f0f0f0;
+  cursor: not-allowed;
+}

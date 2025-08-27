@@ -10,6 +10,8 @@ const MLCameraFeed = () => {
   const [stream, setStream] = useState(null);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [cameras, setCameras] = useState([]);
+  const [selectedCamera, setSelectedCamera] = useState('');
 
   useEffect(() => {
     // Cleanup on unmount
@@ -19,6 +21,22 @@ const MLCameraFeed = () => {
       }
     };
   }, [stream]);
+
+  const loadAvailableCameras = async () => {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoDevices = devices.filter(device => device.kind === 'videoinput');
+      setCameras(videoDevices);
+      
+      // Select the first camera by default
+      if (videoDevices.length > 0 && !selectedCamera) {
+        setSelectedCamera(videoDevices[0].deviceId);
+      }
+    } catch (error) {
+      console.error('Error loading cameras:', error);
+      setError('Error saat memuat daftar kamera');
+    }
+  };
 
   const startCamera = async () => {
     try {
@@ -30,12 +48,17 @@ const MLCameraFeed = () => {
         throw new Error('getUserMedia tidak didukung di browser ini');
       }
 
+      // Load available cameras if not loaded yet
+      if (cameras.length === 0) {
+        await loadAvailableCameras();
+      }
+
       console.log('Requesting camera access...');
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: {
+          deviceId: selectedCamera ? { exact: selectedCamera } : undefined,
           width: { ideal: 640 },
-          height: { ideal: 480 },
-          facingMode: 'user'
+          height: { ideal: 480 }
         },
         audio: false
       });
@@ -201,11 +224,35 @@ const MLCameraFeed = () => {
     }
   };
 
+  const switchCamera = async (deviceId) => {
+    setSelectedCamera(deviceId);
+    if (stream) {
+      stopCamera();
+      // Wait a bit before starting the new camera
+      setTimeout(() => {
+        startCamera();
+      }, 100);
+    }
+  };
+
   return (
     <div className="ml-camera-feed">
       <div className="camera-header">
         <h2>ML Camera Feed - Face Detection</h2>
         <div className="camera-controls">
+          <select 
+            className="camera-select"
+            value={selectedCamera}
+            onChange={(e) => switchCamera(e.target.value)}
+            disabled={isDetecting}
+          >
+            {cameras.map((camera) => (
+              <option key={camera.deviceId} value={camera.deviceId}>
+                {camera.label || `Camera ${cameras.indexOf(camera) + 1}`}
+              </option>
+            ))}
+          </select>
+          
           <button 
             className={`control-btn ${isDetecting ? 'stop' : 'start'}`}
             onClick={isDetecting ? stopCamera : startDetection}
@@ -213,6 +260,7 @@ const MLCameraFeed = () => {
           >
             {isLoading ? 'Loading...' : isDetecting ? 'Stop Camera' : 'Start Detection'}
           </button>
+          
           <div className="status-indicator">
             <span className={`status-dot ${isModelLoaded ? 'loaded' : 'loading'}`}></span>
             {isModelLoaded ? 'Ready' : 'Loading...'}
