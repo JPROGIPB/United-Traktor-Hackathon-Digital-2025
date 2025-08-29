@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = 'http://127.0.0.1:8000/api';
 
 class MLService {
     constructor() {
@@ -18,13 +18,22 @@ class MLService {
 
     async detectFaces(imageData) {
         try {
-            const response = await axios.post(`${this.baseUrl}/face-detection/detect_faces`, {
-                image: imageData
-            });
+            const response = await axios.post(`${this.baseUrl}/detect`, { image_base64: imageData });
             return response.data;
         } catch (error) {
             throw new Error('Face detection failed: ' + error.message);
         }
+    }
+
+    getStreamUrl() {
+        return `${this.baseUrl}/stream`;
+    }
+
+    async authorizeSmartdoor(name) {
+        const response = await axios.post(`${this.baseUrl}/smartdoor/authorize`, null, {
+            params: { name }
+        });
+        return response.data;
     }
 
     async getModelStatus() {

@@ -1,5 +1,6 @@
 import React from 'react';
 import './CameraFeed.css';
+import MLService from '../services/MLService';
 
 const CameraFeed = () => {
   const cameras = [
@@ -7,19 +8,7 @@ const CameraFeed = () => {
       id: 1,
       name: 'Kamera Utama',
       status: 'Live',
-      streamUrl: 'https://bsw.kotabogor.go.id/cctv/2/detail'
-    },
-    {
-      id: 2,
-      name: 'Kamera Parkir',
-      status: 'Live',
-      streamUrl: 'http://example.com/stream2'
-    },
-    {
-      id: 3,
-      name: 'Kamera Lobby',
-      status: 'Live',
-      streamUrl: 'http://example.com/stream3'
+      streamUrl: MLService.getStreamUrl()
     }
   ];
 
@@ -42,9 +31,7 @@ const CameraFeed = () => {
               <img
                 src={camera.streamUrl}
                 alt={camera.name}
-                onError={(e) => {
-                  e.target.src = '/placeholder-camera.jpg';
-                }}
+                onError={(e) => { e.target.src = '/placeholder-camera.jpg'; }}
               />
             </div>
           </div>
