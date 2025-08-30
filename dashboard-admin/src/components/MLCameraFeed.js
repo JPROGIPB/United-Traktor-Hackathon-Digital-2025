@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import './MLComponents.css';
 
-const BACKEND_URL = 'http://localhost:8000/api/face-detection';
+const BACKEND_URL = 'http://localhost:3000/api/face-detection';
 
 const MLCameraFeed = () => {
   const videoRef = useRef(null);
