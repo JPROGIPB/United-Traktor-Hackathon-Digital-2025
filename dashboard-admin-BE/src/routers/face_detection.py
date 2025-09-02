@@ -6,10 +6,10 @@ import cv2
 from PIL import Image
 import io
 import base64
-from models.face_recognition_model import FaceRecognitionModel
+from models.face_recognition_model import get_face_model
 
 router = APIRouter()
-face_model = FaceRecognitionModel()
+face_model = get_face_model()
 
 class ImageRequest(BaseModel):
     image: str

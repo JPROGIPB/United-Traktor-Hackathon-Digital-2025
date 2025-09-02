@@ -1,8 +1,17 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import face_detection
-import cv2
 import os
+import sys
+
+# Ensure local package imports work regardless of CWD
+CURRENT_DIR = os.path.dirname(__file__)
+if CURRENT_DIR not in sys.path:
+    sys.path.append(CURRENT_DIR)
+
+from routers import face_detection
+from routers import stream
+from routers import faces
+import cv2
 
 app = FastAPI(title="Face Recognition API")
 
@@ -18,6 +27,18 @@ app.include_router(
     face_detection.router,
     prefix="/api/face-detection",
     tags=["face-detection"]
+)
+
+app.include_router(
+    stream.router,
+    prefix="/api",
+    tags=["stream"]
+)
+
+app.include_router(
+    faces.router,
+    prefix="/api/faces",
+    tags=["faces"]
 )
 
 def main():

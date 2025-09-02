@@ -10,6 +10,11 @@ class FaceRecognitionModel:
         self.faces_dir = os.path.join(os.path.dirname(__file__), '..', 'data', 'faces')
         self.load_known_faces()
 
+    def reload(self):
+        self.known_face_encodings = []
+        self.known_face_names = []
+        self.load_known_faces()
+
     def load_known_faces(self):
         if not os.path.exists(self.faces_dir):
             os.makedirs(self.faces_dir)
@@ -37,12 +42,55 @@ class FaceRecognitionModel:
             return False
 
     def process_frame(self, frame):
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        face_locations = face_recognition.face_locations(rgb_frame)
-        face_encodings = face_recognition.face_encodings(rgb_frame, face_locations)
+        # Prefer Haar first for robust face boxes; then try to recognize
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        rgb_full = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        cascade_path = os.path.join(cv2.data.haarcascades, 'haarcascade_frontalface_default.xml')
+        detector = cv2.CascadeClassifier(cascade_path)
+        rects = detector.detectMultiScale(gray, scaleFactor=1.05, minNeighbors=3, minSize=(30, 30))
+
+        locations = []
+        encodings = []
+        if len(rects) > 0:
+            for (x, y, w, h) in rects:
+                top, right, bottom, left = y, x + w, y + h, x
+                locations.append((top, right, bottom, left))
+                enc = face_recognition.face_encodings(rgb_full, [(top, right, bottom, left)])
+                if len(enc) > 0:
+                    encodings.append(enc[0])
+                else:
+                    encodings.append(None)
+        else:
+            # Fallback to face_recognition detector
+            fr_locations = face_recognition.face_locations(
+                rgb_full,
+                number_of_times_to_upsample=2,
+                model="hog"
+            )
+            locations = [(int(t), int(r), int(b), int(l)) for (t, r, b, l) in fr_locations]
+            if len(fr_locations) > 0:
+                encodings = face_recognition.face_encodings(rgb_full, fr_locations)
+            else:
+                encodings = []
+
         faces = []
-        for (top, right, bottom, left), face_encoding in zip(face_locations, face_encodings):
-            matches = face_recognition.compare_faces(self.known_face_encodings, face_encoding, tolerance=0.6)
+        for (top, right, bottom, left), face_encoding in zip(locations, encodings):
+            if face_encoding is None:
+                name = "Unknown"
+                confidence = 0.0
+                faces.append({
+                    "location": {
+                        "top": int(top),
+                        "right": int(right),
+                        "bottom": int(bottom),
+                        "left": int(left)
+                    },
+                    "name": name,
+                    "confidence": float(confidence)
+                })
+                continue
+
+            matches = face_recognition.compare_faces(self.known_face_encodings, face_encoding, tolerance=0.5)
             name = "Unknown"
             confidence = 0.0
             if True in matches:
@@ -62,3 +110,13 @@ class FaceRecognitionModel:
                 "confidence": float(confidence)
             })
         return faces
+
+
+# Singleton accessor
+_singleton_instance = None
+
+def get_face_model():
+    global _singleton_instance
+    if _singleton_instance is None:
+        _singleton_instance = FaceRecognitionModel()
+    return _singleton_instance

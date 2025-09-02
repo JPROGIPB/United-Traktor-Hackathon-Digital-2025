@@ -25,8 +25,18 @@ class MLService {
         }
     }
 
-    getStreamUrl() {
-        return `${this.baseUrl}/stream`;
+    getStreamUrl(device = 0) {
+        return `${this.baseUrl}/stream?device=${device}`;
+    }
+
+    async registerFace(name, file) {
+        const form = new FormData();
+        form.append('name', name);
+        form.append('image', file);
+        const response = await axios.post(`${this.baseUrl}/faces/register`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        return response.data;
     }
 
     async authorizeSmartdoor(name) {
