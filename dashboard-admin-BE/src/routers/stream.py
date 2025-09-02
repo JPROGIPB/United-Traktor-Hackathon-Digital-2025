@@ -3,7 +3,6 @@ from fastapi.responses import StreamingResponse, JSONResponse
 import cv2
 from models.face_recognition_model import get_face_model
 
-
 router = APIRouter()
 face_model = get_face_model()
 
@@ -130,9 +129,15 @@ def _generate_mjpeg_frames(device_index: int = 0, backend: str | None = None):
 
 
 @router.get("/stream")
-def stream_video(device: int = Query(0, description="Camera device index"), backend: str | None = Query(None, description="Camera backend: dshow|msmf|any")):
+def stream_video(
+    device: int = Query(0, description="Camera device index"),
+    backend: str | None = Query(None, description="Camera backend: dshow|msmf|any")
+):
     try:
-        return StreamingResponse(_generate_mjpeg_frames(device_index=device, backend=backend), media_type='multipart/x-mixed-replace; boundary=frame')
+        return StreamingResponse(
+            _generate_mjpeg_frames(device_index=device, backend=backend),
+            media_type='multipart/x-mixed-replace; boundary=frame'
+        )
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
@@ -151,5 +156,3 @@ def stream_status():
         ]
     }
     return JSONResponse(response)
-
-
