@@ -9,11 +9,13 @@ import {
   faUserPlus, 
   faBell, 
   faVideo, 
-  faBrain,
   faDoorOpen,
-  faCog,
   faChartLine,
-  faUser
+  faUser,
+  faEye,
+  faUserCheck,
+  faRobot,
+  faVideoCamera
 } from '@fortawesome/free-solid-svg-icons';
 
 const Sidebar = () => {
@@ -51,14 +53,9 @@ const Sidebar = () => {
       label: 'Camera Feed'
     },
     {
-      path: '/ml-camera-feed',
-      icon: faBrain,
-      label: 'ML Camera Feed'
-    },
-    {
-      path: '/ml-model-manager',
-      icon: faCog,
-      label: 'ML Model Manager'
+      path: '/face-live',
+      icon: faVideoCamera,
+      label: 'Face Live'
     },
     {
       path: '/face-database',
@@ -74,6 +71,21 @@ const Sidebar = () => {
       path: '/smart-door',
       icon: faDoorOpen,
       label: 'Smart Door Control'
+    },
+    {
+      path: '/face-api-demo',
+      icon: faRobot,
+      label: 'Face API Demo'
+    },
+    {
+      path: '/face-detection',
+      icon: faEye,
+      label: 'Face Detection'
+    },
+    {
+      path: '/face-recognition',
+      icon: faUserCheck,
+      label: 'Face Recognition'
     }
   ];
 

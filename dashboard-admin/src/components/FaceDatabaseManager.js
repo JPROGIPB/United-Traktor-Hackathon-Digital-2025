@@ -14,7 +14,9 @@ import {
   InputGroup
 } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import './MLComponents.css';
+import faceApiService from '../services/FaceApiService';
+import './FaceDatabaseManager.css';
+
 import { 
   faUser,
   faPlus,
@@ -29,7 +31,9 @@ import {
   faPhone,
   faShieldAlt,
   faExclamationTriangle,
-  faCheckCircle
+  faCheckCircle,
+  faBrain,
+  faDatabase
 } from '@fortawesome/free-solid-svg-icons';
 
 const FaceDatabaseManager = () => {
@@ -40,6 +44,9 @@ const FaceDatabaseManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [isFaceApiInitialized, setIsFaceApiInitialized] = useState(false);
+  const [faceApiError, setFaceApiError] = useState(null);
+  const [knownFaces, setKnownFaces] = useState([]);
 
   // Form state for new employee
   const [newEmployee, setNewEmployee] = useState({
@@ -107,7 +114,20 @@ const FaceDatabaseManager = () => {
 
   useEffect(() => {
     setEmployees(sampleEmployees);
+    initializeFaceApi();
   }, []);
+
+  const initializeFaceApi = async () => {
+    try {
+      await faceApiService.initialize();
+      setIsFaceApiInitialized(true);
+      const faces = faceApiService.getKnownFaces();
+      setKnownFaces(faces);
+    } catch (error) {
+      setFaceApiError('Failed to initialize face-api.js: ' + error.message);
+      console.error('Face API initialization error:', error);
+    }
+  };
 
   const handleAddEmployee = () => {
     if (newEmployee.name && newEmployee.email) {
@@ -138,6 +158,13 @@ const FaceDatabaseManager = () => {
 
   const handleDeleteEmployee = (employeeId) => {
     if (window.confirm('Are you sure you want to delete this employee?')) {
+      const employee = employees.find(emp => emp.id === employeeId);
+      if (employee && isFaceApiInitialized) {
+        // Remove from face-api.js database
+        faceApiService.removeFaceFromDatabase(employee.name);
+        const faces = faceApiService.getKnownFaces();
+        setKnownFaces(faces);
+      }
       setEmployees(employees.filter(emp => emp.id !== employeeId));
     }
   };
@@ -158,12 +185,25 @@ const FaceDatabaseManager = () => {
     });
   };
 
-  const handleImageUpload = (event) => {
+  const handleImageUpload = async (event) => {
     const file = event.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setNewEmployee({ ...newEmployee, faceImage: e.target.result });
+      reader.onload = async (e) => {
+        const imageData = e.target.result;
+        setNewEmployee({ ...newEmployee, faceImage: imageData });
+        
+        // If face-api.js is initialized and we have a name, try to add face to database
+        if (isFaceApiInitialized && newEmployee.name.trim()) {
+          try {
+            await faceApiService.addFaceFromFile(newEmployee.name.trim(), file);
+            const faces = faceApiService.getKnownFaces();
+            setKnownFaces(faces);
+            console.log(`Face added to database for ${newEmployee.name}`);
+          } catch (error) {
+            console.error('Failed to add face to database:', error);
+          }
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -216,12 +256,28 @@ const FaceDatabaseManager = () => {
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h2><FontAwesomeIcon icon={faUser} className="me-2" />Face Database Manager</h2>
-          <p className="text-muted">Kelola database wajah karyawan untuk face recognition</p>
+          <p className="text-muted">Kelola database wajah karyawan untuk face recognition dengan face-api.js</p>
+          {faceApiError && (
+            <Alert variant="warning" className="mt-2">
+              <FontAwesomeIcon icon={faExclamationTriangle} className="me-2" />
+              {faceApiError}
+            </Alert>
+          )}
         </div>
-        <Button variant="primary" onClick={() => setShowAddModal(true)}>
-          <FontAwesomeIcon icon={faPlus} className="me-2" />
-          Add Employee
-        </Button>
+        <div className="d-flex gap-2">
+          <Button 
+            variant="outline-info" 
+            onClick={initializeFaceApi}
+            disabled={isFaceApiInitialized}
+          >
+            <FontAwesomeIcon icon={faBrain} className="me-2" />
+            {isFaceApiInitialized ? 'Face API Ready' : 'Initialize Face API'}
+          </Button>
+          <Button variant="primary" onClick={() => setShowAddModal(true)}>
+            <FontAwesomeIcon icon={faPlus} className="me-2" />
+            Add Employee
+          </Button>
+        </div>
       </div>
 
       {/* Statistics Cards */}
@@ -233,6 +289,16 @@ const FaceDatabaseManager = () => {
               <h5>Total Employees</h5>
               <h3>{employees.length}</h3>
               <small className="text-muted">Registered faces</small>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col md={3}>
+          <Card className="text-center">
+            <Card.Body>
+              <FontAwesomeIcon icon={faDatabase} size="2x" className="text-info mb-2" />
+              <h5>Face API Database</h5>
+              <h3>{knownFaces.length}</h3>
+              <small className="text-muted">Known faces</small>
             </Card.Body>
           </Card>
         </Col>
@@ -253,16 +319,6 @@ const FaceDatabaseManager = () => {
               <h5>Restricted</h5>
               <h3>{employees.filter(emp => emp.accessLevel === 'restricted').length}</h3>
               <small className="text-muted">Limited access</small>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={3}>
-          <Card className="text-center">
-            <Card.Body>
-              <FontAwesomeIcon icon={faExclamationTriangle} size="2x" className="text-danger mb-2" />
-              <h5>Denied</h5>
-              <h3>{employees.filter(emp => emp.accessLevel === 'denied').length}</h3>
-              <small className="text-muted">No access</small>
             </Card.Body>
           </Card>
         </Col>

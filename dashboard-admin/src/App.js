@@ -11,13 +11,15 @@ import SecurityAccess from './components/SecurityAccess';
 import EmployeeData from './components/EmployeeData';
 import VisitorRequests from './components/VisitorRequests';
 import Notifications from './components/Notifications';
-import MLModelManager from './components/MLModelManager';
 import FaceDatabaseManager from './components/FaceDatabaseManager';
 import MLAnalytics from './components/MLAnalytics';
 import SmartDoorControl from './components/SmartDoorControl';
-import MLCameraFeed from './components/MLCameraFeed';
 import CameraTest from './components/CameraTest';
 import CameraFeed from './components/CameraFeed';
+import FaceApiDemo from './components/FaceApiDemo';
+import FaceDetection from './components/FaceDetection';
+import FaceRecognition from './components/FaceRecognition';
+import FaceLive from './components/FaceLive';
 
 function App() {
   return (
@@ -32,13 +34,15 @@ function App() {
               <Route path="/employee-data" element={<EmployeeData />} />
               <Route path="/visitor-requests" element={<VisitorRequests />} />
               <Route path="/notifications" element={<Notifications />} />
-              <Route path="/ml-model-manager" element={<MLModelManager />} />
               <Route path="/face-database" element={<FaceDatabaseManager />} />
               <Route path="/ml-analytics" element={<MLAnalytics />} />
               <Route path="/smart-door" element={<SmartDoorControl />} />
-              <Route path="/ml-camera-feed" element={<MLCameraFeed />} />
               <Route path="/camera-test" element={<CameraTest />} />
               <Route path="/camera-feed" element={<CameraFeed />} />
+              <Route path="/face-api-demo" element={<FaceApiDemo />} />
+              <Route path="/face-detection" element={<FaceDetection />} />
+              <Route path="/face-recognition" element={<FaceRecognition />} />
+              <Route path="/face-live" element={<FaceLive />} />
             </Routes>
           </div>
         </div>

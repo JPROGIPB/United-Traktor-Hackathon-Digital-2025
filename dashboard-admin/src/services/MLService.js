@@ -7,18 +7,10 @@ class MLService {
         this.baseUrl = API_URL;
     }
 
-    async trainModel(data) {
-        try {
-            const response = await axios.post(`${this.baseUrl}/train`, data);
-            return response.data;
-        } catch (error) {
-            throw new Error('Failed to train model: ' + error.message);
-        }
-    }
-
+    // Aligns with FastAPI route: POST /api/face-detection/detect-faces
     async detectFaces(imageData) {
         try {
-            const response = await axios.post(`${this.baseUrl}/detect`, { image_base64: imageData });
+            const response = await axios.post(`${this.baseUrl}/face-detection/detect-faces`, { image: imageData });
             return response.data;
         } catch (error) {
             throw new Error('Face detection failed: ' + error.message);
@@ -39,19 +31,23 @@ class MLService {
         return response.data;
     }
 
-    async authorizeSmartdoor(name) {
-        const response = await axios.post(`${this.baseUrl}/smartdoor/authorize`, null, {
-            params: { name }
-        });
-        return response.data;
-    }
-
+    // Aligns with FastAPI route: GET /api/stream/status
     async getModelStatus() {
         try {
-            const response = await axios.get(`${this.baseUrl}/model/status`);
+            const response = await axios.get(`${this.baseUrl}/stream/status`);
             return response.data;
         } catch (error) {
             throw new Error('Failed to get model status: ' + error.message);
+        }
+    }
+
+    // Optional helper to preview a single frame with detections
+    async previewFace() {
+        try {
+            const response = await axios.get(`${this.baseUrl}/faces/preview`);
+            return response.data;
+        } catch (error) {
+            throw new Error('Failed to preview face: ' + error.message);
         }
     }
 }

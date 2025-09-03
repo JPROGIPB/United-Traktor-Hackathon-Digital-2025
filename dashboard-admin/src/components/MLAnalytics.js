@@ -12,7 +12,8 @@ import {
   Dropdown
 } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import './MLComponents.css';
+import './MLAnalytics.css';
+
 import { 
   faChartLine,
   faChartBar,

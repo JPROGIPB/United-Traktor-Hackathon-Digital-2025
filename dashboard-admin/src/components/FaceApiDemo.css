@@ -1,0 +1,262 @@
+.face-api-demo {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 20px 0;
+}
+
+.demo-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+.demo-title {
+  font-size: 2.5em;
+  font-weight: 700;
+  margin: 0;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.demo-subtitle {
+  font-size: 1.1em;
+  margin: 10px 0 0 0;
+  opacity: 0.9;
+}
+
+.status-indicator {
+  min-width: 200px;
+}
+
+.feature-card {
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+  height: 100%;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+  border-color: #007bff;
+}
+
+.feature-card.active {
+  border-color: #007bff;
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0,123,255,0.2);
+}
+
+.feature-icon {
+  color: #6c757d;
+  transition: all 0.3s ease;
+}
+
+.feature-card:hover .feature-icon,
+.feature-card.active .feature-icon {
+  color: #007bff;
+  transform: scale(1.1);
+}
+
+.demo-tabs {
+  border: none;
+}
+
+.demo-tabs .nav-tabs {
+  border-bottom: 2px solid #e9ecef;
+  margin-bottom: 20px;
+}
+
+.demo-tabs .nav-link {
+  border: none;
+  color: #6c757d;
+  font-weight: 600;
+  padding: 15px 25px;
+  margin-right: 10px;
+  border-radius: 10px 10px 0 0;
+  transition: all 0.3s ease;
+}
+
+.demo-tabs .nav-link:hover {
+  color: #007bff;
+  background-color: #f8f9fa;
+  border-color: transparent;
+}
+
+.demo-tabs .nav-link.active {
+  color: #007bff;
+  background-color: white;
+  border-color: #e9ecef #e9ecef white;
+  border-bottom: 2px solid white;
+  position: relative;
+  z-index: 1;
+}
+
+.demo-tabs .nav-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #007bff;
+}
+
+.tab-content-wrapper {
+  background: white;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.info-panel {
+  background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+  border: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.info-panel .card-header {
+  background: linear-gradient(135deg, #1976d2 0%, #7b1fa2 100%);
+  color: white;
+  border: none;
+  border-radius: 10px 10px 0 0 !important;
+}
+
+.info-panel h6 {
+  color: #1976d2;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.info-panel ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.info-panel li {
+  margin: 8px 0;
+  color: #424242;
+  line-height: 1.6;
+}
+
+.model-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.model-list .badge {
+  font-size: 0.9em;
+  padding: 8px 12px;
+  border-radius: 20px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .face-api-demo {
+    padding: 10px 0;
+  }
+  
+  .demo-title {
+    font-size: 2em;
+  }
+  
+  .demo-subtitle {
+    font-size: 1em;
+  }
+  
+  .status-indicator {
+    min-width: auto;
+    margin-top: 15px;
+  }
+  
+  .feature-card {
+    margin-bottom: 15px;
+  }
+  
+  .demo-tabs .nav-link {
+    padding: 12px 15px;
+    font-size: 0.9em;
+  }
+  
+  .tab-content-wrapper {
+    padding: 15px;
+  }
+  
+  .model-list {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .demo-title {
+    font-size: 1.8em;
+  }
+  
+  .demo-tabs .nav-link {
+    padding: 10px 12px;
+    font-size: 0.8em;
+    margin-right: 5px;
+  }
+  
+  .feature-card .card-body {
+    padding: 15px;
+  }
+  
+  .feature-icon {
+    font-size: 2em !important;
+  }
+}
+
+/* Animation for loading states */
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.feature-card.loading {
+  animation: pulse 2s infinite;
+}
+
+/* Custom scrollbar for tab content */
+.tab-content-wrapper::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tab-content-wrapper::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.tab-content-wrapper::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.tab-content-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Hover effects for interactive elements */
+.info-panel .badge:hover {
+  transform: scale(1.1);
+  transition: transform 0.2s ease;
+}
+
+/* Focus states for accessibility */
+.demo-tabs .nav-link:focus {
+  box-shadow: 0 0 0 3px rgba(0,123,255,0.25);
+  outline: none;
+}
+
+.feature-card:focus {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+}
