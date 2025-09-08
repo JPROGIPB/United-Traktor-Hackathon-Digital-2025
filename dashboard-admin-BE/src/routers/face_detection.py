@@ -1,32 +1,83 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
-import numpy as np
 import cv2
-from PIL import Image
-import io
-import base64
+import numpy as np
 from models.face_recognition_model import get_face_model
+import base64
+from pydantic import BaseModel
+from typing import Optional
 
 router = APIRouter()
-face_model = get_face_model()
+model = get_face_model()
 
+# Model untuk menerima base64 image data
 class ImageRequest(BaseModel):
-    image: str
+    image: str  # base64 encoded image
+
+# Helper function to convert base64 to cv2 image
+def base64_to_cv2_image(base64_string):
+    try:
+        # Remove data:image/jpeg;base64, prefix if exists
+        if 'base64,' in base64_string:
+            base64_string = base64_string.split('base64,')[1]
+        
+        # Decode base64
+        img_data = base64.b64decode(base64_string)
+        nparr = np.frombuffer(img_data, np.uint8)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        return img
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid image data: {str(e)}")
 
 @router.post("/detect-faces")
-async def detect_faces(request: ImageRequest):
+async def detect_faces_from_file(image: UploadFile = File(...)):
+    """
+    Detect faces from uploaded image file
+    """
     try:
-        image_data = request.image.split(',')[1]
-        image_bytes = base64.b64decode(image_data)
-        image = Image.open(io.BytesIO(image_bytes))
-        frame = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
-        faces = face_model.process_frame(frame)
+        # Read uploaded file
+        contents = await image.read()
+        nparr = np.frombuffer(contents, np.uint8)
+        frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        
+        if frame is None:
+            raise HTTPException(status_code=400, detail="Invalid image format")
+        
+        # Process frame with face recognition model
+        faces = model.process_frame(frame)
+        
         return JSONResponse({
             "success": True,
             "faces": faces,
-            "count": len(faces)
+            "count": len(faces),
+            "message": f"Detected {len(faces)} face(s)"
         })
+        
     except Exception as e:
-        print(f"Error processing image: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Face detection failed: {str(e)}")
+
+@router.post("/detect-faces-base64")
+async def detect_faces_from_base64(request: ImageRequest):
+    """
+    Detect faces from base64 encoded image
+    This matches MLService.detectFaces() method
+    """
+    try:
+        # Convert base64 to cv2 image
+        frame = base64_to_cv2_image(request.image)
+        
+        if frame is None:
+            raise HTTPException(status_code=400, detail="Invalid image data")
+        
+        # Process frame with face recognition model
+        faces = model.process_frame(frame)
+        
+        return JSONResponse({
+            "success": True,
+            "faces": faces,
+            "count": len(faces),
+            "message": f"Detected {len(faces)} face(s)"
+        })
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Face detection failed: {str(e)}")
