@@ -3,6 +3,8 @@ import cv2
 import numpy as np
 from PIL import Image
 import face_recognition
+from ..db import SessionLocal
+from .db_models import FaceImage, Employee
 
 
 class FaceModel:
@@ -11,7 +13,10 @@ class FaceModel:
         self.known_face_names = []
         self.faces_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'faces')
         os.makedirs(self.faces_dir, exist_ok=True)
-        self.load_known_faces()
+        # Prefer DB faces; fallback to folder
+        loaded = self.load_known_faces_from_db()
+        if not loaded:
+            self.load_known_faces()
 
     def load_known_faces(self):
         for image_file in os.listdir(self.faces_dir):
@@ -26,6 +31,34 @@ class FaceModel:
                         self.known_face_names.append(os.path.splitext(image_file)[0])
                 except Exception:
                     pass
+
+    def load_known_faces_from_db(self):
+        try:
+            db = SessionLocal()
+            records = db.query(FaceImage, Employee).join(Employee, FaceImage.employee_id == Employee.id).all()
+            self.known_face_encodings = []
+            self.known_face_names = []
+            for face, emp in records:
+                try:
+                    arr = np.frombuffer(face.image_data, np.uint8)
+                    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                    if img is None:
+                        continue
+                    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+                    enc = face_recognition.face_encodings(rgb)
+                    if enc:
+                        self.known_face_encodings.append(enc[0])
+                        self.known_face_names.append(emp.name)
+                except Exception:
+                    continue
+            return len(self.known_face_encodings) > 0
+        except Exception:
+            return False
+        finally:
+            try:
+                db.close()
+            except Exception:
+                pass
 
     def process_frame(self, frame):
         small = cv2.resize(frame, (0, 0), fx=0.5, fy=0.5)
