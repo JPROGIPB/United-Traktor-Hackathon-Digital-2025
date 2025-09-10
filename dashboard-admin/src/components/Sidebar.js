@@ -71,21 +71,6 @@ const Sidebar = () => {
       path: '/smart-door',
       icon: faDoorOpen,
       label: 'Smart Door Control'
-    },
-    {
-      path: '/face-api-demo',
-      icon: faRobot,
-      label: 'Face API Demo'
-    },
-    {
-      path: '/face-detection',
-      icon: faEye,
-      label: 'Face Detection'
-    },
-    {
-      path: '/face-recognition',
-      icon: faUserCheck,
-      label: 'Face Recognition'
     }
   ];
 
