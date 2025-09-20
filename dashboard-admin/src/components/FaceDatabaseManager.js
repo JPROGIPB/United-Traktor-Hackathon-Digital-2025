@@ -15,6 +15,7 @@ import {
 } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import faceApiService from '../services/FaceApiService';
+import firebaseService from '../services/FirebaseService';
 import './FaceDatabaseManager.css';
 
 import { 

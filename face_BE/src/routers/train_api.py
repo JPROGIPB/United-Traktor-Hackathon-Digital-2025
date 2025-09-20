@@ -1,34 +1,38 @@
-from fastapi import APIRouter, UploadFile, File
-from fastapi.responses import JSONResponse
 import os
+from fastapi import APIRouter, UploadFile, File, HTTPException
 from src.models.face_model import FaceRecognitionModel
 
 router = APIRouter()
 
-MODEL_PATH = "src/models/face_model.pkl"
-DATASET_DIR = "dataset"
+UPLOAD_DIR = "dataset"  # simpan file di folder dataset
 
-os.makedirs(DATASET_DIR, exist_ok=True)
+@router.post("/")
+async def train_model(file: UploadFile = File(...)):
+    try:
+        # Pastikan folder dataset ada
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-@router.post("/train")
-async def train_model(file: UploadFile = File(...), person_name: str = "unknown"):
-    person_folder = os.path.join(DATASET_DIR, person_name)
-    os.makedirs(person_folder, exist_ok=True)
+        # Simpan file ke dataset (1 file = 1 person, bisa di-custom)
+        save_path = os.path.join(UPLOAD_DIR, file.filename)
+        with open(save_path, "wb") as f:
+            f.write(await file.read())
 
-    save_path = os.path.join(person_folder, file.filename)
-    with open(save_path, "wb") as f:
-        f.write(await file.read())
+        # Inisialisasi dan train model
+        model_path = "src/models/face_model.pkl"
+        model = FaceRecognitionModel(model_path=model_path)
 
-    # Train ulang
-    model = FaceRecognitionModel(model_path=MODEL_PATH)
-    success = model.train(DATASET_DIR)
+        success = model.train(UPLOAD_DIR)
 
-    if success:
+        if not success:
+            raise HTTPException(status_code=500, detail="Training failed")
+
         info = model.get_model_info()
+
         return {
-            "message": f"Training selesai dengan {file.filename}",
+            "message": f"Training completed. File {file.filename} uploaded",
             "total_encodings": info["total_encodings"],
-            "known_persons": info["known_persons"]
+            "known_persons": info["known_persons"],
         }
-    else:
-        return JSONResponse({"error": "Training gagal"}, status_code=500)
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

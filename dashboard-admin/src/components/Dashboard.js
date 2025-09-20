@@ -1,6 +1,6 @@
-import React from 'react';
-import { Row, Col, Card } from 'react-bootstrap';
-import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import React, { useEffect, useState } from "react";
+import { Row, Col } from "react-bootstrap";
+import { Line, Bar, Doughnut } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,15 +12,12 @@ import {
   Title,
   Tooltip,
   Legend,
-} from 'chart.js';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faUsers, 
-  faUserCheck, 
-  faUserTimes, 
-  faClock 
-} from '@fortawesome/free-solid-svg-icons';
+} from "chart.js";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faUsers, faUserCheck, faUserTimes, faClock } from "@fortawesome/free-solid-svg-icons";
+import { getEmployees } from "../services/EmployeeService";
 
+// Register Chart.js
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -34,50 +31,63 @@ ChartJS.register(
 );
 
 const Dashboard = () => {
-  // Sample data for charts
+  const [employees, setEmployees] = useState([]);
+
+  // Ambil data dari Firebase
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getEmployees();
+        setEmployees(data);
+      } catch (err) {
+        console.error("Gagal ambil data employees:", err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Data untuk chart (dummy atau bisa diambil dari employees)
   const visitorData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+    labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
     datasets: [
       {
-        label: 'Tamu Masuk',
+        label: "Tamu Masuk",
         data: [65, 59, 80, 81, 56, 55],
-        fill: false,
-        borderColor: 'rgb(75, 192, 192)',
+        borderColor: "rgb(75, 192, 192)",
         tension: 0.1,
       },
       {
-        label: 'Tamu Ditolak',
+        label: "Tamu Ditolak",
         data: [28, 48, 40, 19, 86, 27],
-        fill: false,
-        borderColor: 'rgb(255, 99, 132)',
+        borderColor: "rgb(255, 99, 132)",
         tension: 0.1,
       },
     ],
   };
 
   const weeklyData = {
-    labels: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'],
+    labels: ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"],
     datasets: [
       {
-        label: 'Jumlah Tamu',
+        label: "Jumlah Tamu",
         data: [12, 19, 3, 5, 2, 3, 7],
         backgroundColor: [
-          'rgba(255, 99, 132, 0.2)',
-          'rgba(54, 162, 235, 0.2)',
-          'rgba(255, 206, 86, 0.2)',
-          'rgba(75, 192, 192, 0.2)',
-          'rgba(153, 102, 255, 0.2)',
-          'rgba(255, 159, 64, 0.2)',
-          'rgba(199, 199, 199, 0.2)',
+          "rgba(255, 99, 132, 0.2)",
+          "rgba(54, 162, 235, 0.2)",
+          "rgba(255, 206, 86, 0.2)",
+          "rgba(75, 192, 192, 0.2)",
+          "rgba(153, 102, 255, 0.2)",
+          "rgba(255, 159, 64, 0.2)",
+          "rgba(199, 199, 199, 0.2)",
         ],
         borderColor: [
-          'rgba(255, 99, 132, 1)',
-          'rgba(54, 162, 235, 1)',
-          'rgba(255, 206, 86, 1)',
-          'rgba(75, 192, 192, 1)',
-          'rgba(153, 102, 255, 1)',
-          'rgba(255, 159, 64, 1)',
-          'rgba(199, 199, 199, 1)',
+          "rgba(255, 99, 132, 1)",
+          "rgba(54, 162, 235, 1)",
+          "rgba(255, 206, 86, 1)",
+          "rgba(75, 192, 192, 1)",
+          "rgba(153, 102, 255, 1)",
+          "rgba(255, 159, 64, 1)",
+          "rgba(199, 199, 199, 1)",
         ],
         borderWidth: 1,
       },
@@ -85,19 +95,23 @@ const Dashboard = () => {
   };
 
   const statusData = {
-    labels: ['Disetujui', 'Ditolak', 'Menunggu'],
+    labels: ["Disetujui", "Ditolak", "Menunggu"],
     datasets: [
       {
-        data: [70, 20, 10],
+        data: [
+          employees.filter((e) => e.status === "approved").length,
+          employees.filter((e) => e.status === "rejected").length,
+          employees.filter((e) => e.status === "pending").length,
+        ],
         backgroundColor: [
-          'rgba(75, 192, 192, 0.2)',
-          'rgba(255, 99, 132, 0.2)',
-          'rgba(255, 206, 86, 0.2)',
+          "rgba(75, 192, 192, 0.2)",
+          "rgba(255, 99, 132, 0.2)",
+          "rgba(255, 206, 86, 0.2)",
         ],
         borderColor: [
-          'rgba(75, 192, 192, 1)',
-          'rgba(255, 99, 132, 1)',
-          'rgba(255, 206, 86, 1)',
+          "rgba(75, 192, 192, 1)",
+          "rgba(255, 99, 132, 1)",
+          "rgba(255, 206, 86, 1)",
         ],
         borderWidth: 1,
       },
@@ -107,28 +121,23 @@ const Dashboard = () => {
   const chartOptions = {
     responsive: true,
     plugins: {
-      legend: {
-        position: 'top',
-      },
-      title: {
-        display: true,
-        text: 'Statistik Tamu',
-      },
+      legend: { position: "top" },
+      title: { display: true, text: "Statistik Tamu" },
     },
   };
 
   return (
     <div>
       <h2 className="mb-4">Dashboard Overview</h2>
-      
-      {/* Statistics Cards */}
+
+      {/* Statistik Karyawan */}
       <Row className="mb-4">
         <Col md={3}>
           <div className="stat-card">
             <div className="d-flex justify-content-between align-items-center">
               <div>
-                <h3>156</h3>
-                <p>Total Tamu Hari Ini</p>
+                <h3>{employees.length}</h3>
+                <p>Total Employee</p>
               </div>
               <FontAwesomeIcon icon={faUsers} size="2x" />
             </div>
@@ -138,7 +147,7 @@ const Dashboard = () => {
           <div className="stat-card">
             <div className="d-flex justify-content-between align-items-center">
               <div>
-                <h3>142</h3>
+                <h3>{employees.filter((e) => e.status === "approved").length}</h3>
                 <p>Tamu Disetujui</p>
               </div>
               <FontAwesomeIcon icon={faUserCheck} size="2x" />
@@ -149,7 +158,7 @@ const Dashboard = () => {
           <div className="stat-card">
             <div className="d-flex justify-content-between align-items-center">
               <div>
-                <h3>14</h3>
+                <h3>{employees.filter((e) => e.status === "rejected").length}</h3>
                 <p>Tamu Ditolak</p>
               </div>
               <FontAwesomeIcon icon={faUserTimes} size="2x" />
@@ -160,7 +169,7 @@ const Dashboard = () => {
           <div className="stat-card">
             <div className="d-flex justify-content-between align-items-center">
               <div>
-                <h3>8</h3>
+                <h3>{employees.filter((e) => e.status === "pending").length}</h3>
                 <p>Menunggu Persetujuan</p>
               </div>
               <FontAwesomeIcon icon={faClock} size="2x" />
@@ -191,60 +200,29 @@ const Dashboard = () => {
         </Col>
       </Row>
 
-      {/* Recent Activity */}
+      {/* Daftar Karyawan */}
       <Row>
-        <Col lg={6}>
+        <Col lg={12}>
           <div className="dashboard-card">
-            <h5>Aktivitas Terbaru</h5>
-            <div className="list-group list-group-flush">
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <div>
-                  <strong>John Doe</strong> - Tamu masuk
-                  <br />
-                  <small className="text-muted">2 menit yang lalu</small>
-                </div>
-                <span className="badge bg-success">Disetujui</span>
-              </div>
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <div>
-                  <strong>Jane Smith</strong> - Permintaan akses
-                  <br />
-                  <small className="text-muted">5 menit yang lalu</small>
-                </div>
-                <span className="badge bg-warning">Menunggu</span>
-              </div>
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <div>
-                  <strong>Mike Johnson</strong> - Akses ditolak
-                  <br />
-                  <small className="text-muted">10 menit yang lalu</small>
-                </div>
-                <span className="badge bg-danger">Ditolak</span>
-              </div>
-            </div>
-          </div>
-        </Col>
-        <Col lg={6}>
-          <div className="dashboard-card">
-            <h5>Status Sistem</h5>
-            <div className="list-group list-group-flush">
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <span>Camera System</span>
-                <span className="badge bg-success">Online</span>
-              </div>
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <span>Smart Door</span>
-                <span className="badge bg-success">Online</span>
-              </div>
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <span>Database</span>
-                <span className="badge bg-success">Online</span>
-              </div>
-              <div className="list-group-item d-flex justify-content-between align-items-center">
-                <span>Network</span>
-                <span className="badge bg-success">Online</span>
-              </div>
-            </div>
+            <h5>Daftar Karyawan</h5>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Jabatan</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {employees.map((emp) => (
+                  <tr key={emp.id}>
+                    <td>{emp.name}</td>
+                    <td>{emp.position}</td>
+                    <td>{emp.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </Col>
       </Row>
