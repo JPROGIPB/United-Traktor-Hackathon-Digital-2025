@@ -28,7 +28,7 @@ def _mjpeg(device: int = 0):
         raise RuntimeError("Cannot open camera")
     try:
         i = 0
-        interval = 2  # detect every 2 frames
+        interval = 5
         while True:
             ok, frame = cap.read()
             if not ok:
