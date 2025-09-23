@@ -1,23 +1,93 @@
 /* CameraFeed.css */
-
 .camera-container {
-  display: flex;
-  justify-content: center; /* horizontal center */
-  align-items: center;     /* vertical center */
-  flex-direction: column;
   width: 100%;
-  height: 100vh;           /* penuh layar */
-  background: #000;        /* opsional: background hitam */
-  position: relative;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 16px;
 }
 
-.camera-container video,
-.camera-container canvas {
+.camera-box {
+  position: relative;
+  width: 80%;
+  max-width: 1000px;
+  aspect-ratio: 16/9; /* membuat area tetap proporsional */
+  background: #000;
+  overflow: hidden;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* video dan canvas overlay di atas satu sama lain */
+.camera-video {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  max-width: 100%;
-  height: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* crop/fit */
+  border-radius: 12px;
+}
+
+.camera-canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* biar klik melewati canvas */
+}
+
+.overlay-message {
+  position: absolute;
+  z-index: 10;
+  color: white;
+  background: rgba(0,0,0,0.6);
+  padding: 6px 10px;
+  border-radius: 6px;
+  top: 8px;
+  left: 8px;
+}
+
+.error-message {
+  position: absolute;
+  z-index: 11;
+  color: #ffdddd;
+  background: rgba(128,0,0,0.6);
+  padding: 6px 10px;
+  border-radius: 6px;
+  top: 8px;
+  right: 8px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+.controls .btn-on,
+.controls .btn-off {
+  padding: 10px 16px;
   border-radius: 8px;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.controls .btn-on {
+  background: #2e8b57;
+}
+
+.controls .btn-off {
+  background: #b22222;
 }
