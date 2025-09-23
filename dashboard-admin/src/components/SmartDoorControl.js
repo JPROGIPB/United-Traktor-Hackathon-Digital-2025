@@ -31,6 +31,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 const SmartDoorControl = () => {
+  // Data Pintu
   const [doors, setDoors] = useState([
     {
       id: 1,
@@ -56,6 +57,7 @@ const SmartDoorControl = () => {
     }
   ]);
 
+  // Data Pending Requests
   const [pendingRequests, setPendingRequests] = useState([
     {
       id: 1,
@@ -81,6 +83,7 @@ const SmartDoorControl = () => {
     }
   ]);
 
+  // Data Access History
   const [accessHistory, setAccessHistory] = useState([
     {
       id: 1,
@@ -111,14 +114,23 @@ const SmartDoorControl = () => {
     }
   ]);
 
+  // Selected door dan modal
   const [selectedDoor, setSelectedDoor] = useState(null);
   const [showDoorModal, setShowDoorModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
+  // Add ESP modal
+  const [showAddESPModal, setShowAddESPModal] = useState(false);
+  const [newESP, setNewESP] = useState({
+    espId: '',
+    name: '',
+    location: '',
+    accessLevel: 'Level 1'
+  });
+
   useEffect(() => {
     // Simulate real-time updates
     const interval = setInterval(() => {
-      // Simulate new access requests
       if (Math.random() > 0.7) {
         const newRequest = {
           id: Date.now(),
@@ -138,40 +150,30 @@ const SmartDoorControl = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Fungsi Badge
   const getDoorStatusBadge = (status) => {
     switch (status) {
-      case 'locked':
-        return <Badge bg="danger">Terkunci</Badge>;
-      case 'unlocked':
-        return <Badge bg="success">Terbuka</Badge>;
-      case 'maintenance':
-        return <Badge bg="warning">Maintenance</Badge>;
-      default:
-        return <Badge bg="secondary">Unknown</Badge>;
+      case 'locked': return <Badge bg="danger">Terkunci</Badge>;
+      case 'unlocked': return <Badge bg="success">Terbuka</Badge>;
+      case 'maintenance': return <Badge bg="warning">Maintenance</Badge>;
+      default: return <Badge bg="secondary">Unknown</Badge>;
     }
   };
 
   const getConnectionBadge = (connection) => {
     switch (connection) {
-      case 'online':
-        return <Badge bg="success">Online</Badge>;
-      case 'offline':
-        return <Badge bg="danger">Offline</Badge>;
-      default:
-        return <Badge bg="secondary">Unknown</Badge>;
+      case 'online': return <Badge bg="success">Online</Badge>;
+      case 'offline': return <Badge bg="danger">Offline</Badge>;
+      default: return <Badge bg="secondary">Unknown</Badge>;
     }
   };
 
   const getPriorityBadge = (priority) => {
     switch (priority) {
-      case 'high':
-        return <Badge bg="danger">High</Badge>;
-      case 'medium':
-        return <Badge bg="warning">Medium</Badge>;
-      case 'low':
-        return <Badge bg="success">Low</Badge>;
-      default:
-        return <Badge bg="secondary">Unknown</Badge>;
+      case 'high': return <Badge bg="danger">High</Badge>;
+      case 'medium': return <Badge bg="warning">Medium</Badge>;
+      case 'low': return <Badge bg="success">Low</Badge>;
+      default: return <Badge bg="secondary">Unknown</Badge>;
     }
   };
 
@@ -185,10 +187,8 @@ const SmartDoorControl = () => {
     const request = pendingRequests.find(req => req.id === requestId);
     if (!request) return;
 
-    // Update request status
     setPendingRequests(pendingRequests.filter(req => req.id !== requestId));
 
-    // Add to access history
     const newHistoryEntry = {
       id: Date.now(),
       doorId: request.doorId,
@@ -200,12 +200,10 @@ const SmartDoorControl = () => {
     };
     setAccessHistory([newHistoryEntry, ...accessHistory]);
 
-    // If approved, unlock the door temporarily
     if (action === 'granted') {
       const door = doors.find(d => d.id === request.doorId);
       if (door) {
         handleDoorControl(request.doorId, 'unlocked');
-        // Auto lock after 30 seconds
         setTimeout(() => {
           handleDoorControl(request.doorId, 'locked');
         }, 30000);
@@ -217,6 +215,31 @@ const SmartDoorControl = () => {
     if (level > 70) return 'success';
     if (level > 30) return 'warning';
     return 'danger';
+  };
+
+  // Fungsi Add ESP
+  const handleAddESP = () => {
+    if (!newESP.espId || !newESP.name || !newESP.location) {
+      alert('Semua field harus diisi!');
+      return;
+    }
+
+    const newDoor = {
+      id: doors.length + 1,
+      name: newESP.name,
+      location: newESP.location,
+      status: 'locked',
+      accessLevel: newESP.accessLevel,
+      lastAccess: '-',
+      lastUser: '-',
+      batteryLevel: 100,
+      connection: 'offline',
+      espId: newESP.espId
+    };
+
+    setDoors([...doors, newDoor]);
+    setNewESP({ espId: '', name: '', location: '', accessLevel: 'Level 1' });
+    setShowAddESPModal(false);
   };
 
   return (
@@ -234,6 +257,10 @@ const SmartDoorControl = () => {
           <Button variant="outline-secondary">
             <FontAwesomeIcon icon={faCog} className="me-2" />
             Pengaturan
+          </Button>
+          <Button variant="outline-success" onClick={() => setShowAddESPModal(true)}>
+            <FontAwesomeIcon icon={faKey} className="me-2" />
+            Add ESP Device
           </Button>
         </div>
       </div>
@@ -558,6 +585,63 @@ const SmartDoorControl = () => {
             </table>
           </div>
         </Modal.Body>
+      </Modal>
+
+      {/* Add ESP Modal */}
+      <Modal show={showAddESPModal} onHide={() => setShowAddESPModal(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Add ESP Device</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form>
+            <Form.Group className="mb-3">
+              <Form.Label>ESP ID</Form.Label>
+              <Form.Control 
+                type="text" 
+                value={newESP.espId} 
+                onChange={e => setNewESP({...newESP, espId: e.target.value})}
+                placeholder="Enter ESP ID" 
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Door Name</Form.Label>
+              <Form.Control 
+                type="text" 
+                value={newESP.name} 
+                onChange={e => setNewESP({...newESP, name: e.target.value})}
+                placeholder="Enter Door Name" 
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Location</Form.Label>
+              <Form.Control 
+                type="text" 
+                value={newESP.location} 
+                onChange={e => setNewESP({...newESP, location: e.target.value})}
+                placeholder="Enter Door Location" 
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Access Level</Form.Label>
+              <Form.Select 
+                value={newESP.accessLevel} 
+                onChange={e => setNewESP({...newESP, accessLevel: e.target.value})}
+              >
+                <option>Level 1</option>
+                <option>Level 2</option>
+                <option>Level 3</option>
+              </Form.Select>
+            </Form.Group>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowAddESPModal(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleAddESP}>
+            Add Device
+          </Button>
+        </Modal.Footer>
       </Modal>
     </div>
   );
