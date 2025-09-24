@@ -7,6 +7,7 @@ Main application file
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.api.routes import router
+from src.routers import train_api
 import uvicorn
 import os
 
@@ -28,6 +29,7 @@ app.add_middleware(
 
 # Include routes
 app.include_router(router, prefix="/api")
+app.include_router(train_api.router, prefix="/api/train", tags=["train"])  # expose POST /api/train/
 
 @app.get("/")
 async def root():
@@ -41,7 +43,8 @@ async def root():
             "start_stream": "/api/stream/start",
             "video_stream": "/api/stream/video",
             "recognition_results": "/api/recognition/results",
-            "known_persons": "/api/persons/known"
+            "known_persons": "/api/persons/known",
+            "train": "/api/train/"
         }
     }
 
