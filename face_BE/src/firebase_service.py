@@ -1,7 +1,7 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime
-from firebase_config import firebase_config
-from firebase_models import (
+from .firebase_config import firebase_config
+from .firebase_models import (
     Person, Detection, Employee, FaceImage, 
     Analytics, Notification, SecurityAccess, VisitorRequest
 )

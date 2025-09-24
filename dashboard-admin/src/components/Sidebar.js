@@ -15,7 +15,6 @@ import {
   faEye,
   faUserCheck,
   faRobot,
-  faVideoCamera
 } from '@fortawesome/free-solid-svg-icons';
 
 const Sidebar = () => {
@@ -51,11 +50,6 @@ const Sidebar = () => {
       path: '/camera-feed',
       icon: faVideo,
       label: 'Camera Feed'
-    },
-    {
-      path: '/face-live',
-      icon: faVideoCamera,
-      label: 'Face Live'
     },
     {
       path: '/face-database',

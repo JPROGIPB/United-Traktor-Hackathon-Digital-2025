@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, Dict, Any, List
 from dataclasses import dataclass, asdict
-from firebase_config import firebase_config
+from .firebase_config import firebase_config
 
 @dataclass
 class Person:
