@@ -116,7 +116,6 @@ const CameraFeed = () => {
         
         if (data.results && data.results.length > 0) {
           const recognizedEmployees = data.results.map(result => {
-            // Find employee data from our list
             const employee = employees.find(emp => 
               emp.name.toLowerCase() === result.name.toLowerCase()
             );
