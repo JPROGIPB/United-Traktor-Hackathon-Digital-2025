@@ -16,7 +16,6 @@ import MLAnalytics from './components/MLAnalytics';
 import SmartDoorControl from './components/SmartDoorControl';
 import CameraTest from './components/CameraTest';
 import CameraFeed from './components/CameraFeed';
-import FaceLive from './components/FaceLive';
 
 function App() {
   return (
@@ -36,7 +35,6 @@ function App() {
               <Route path="/smart-door" element={<SmartDoorControl />} />
               <Route path="/camera-test" element={<CameraTest />} />
               <Route path="/camera-feed" element={<CameraFeed />} />
-              <Route path="/face-live" element={<FaceLive />} />
             </Routes>
           </div>
         </div>
