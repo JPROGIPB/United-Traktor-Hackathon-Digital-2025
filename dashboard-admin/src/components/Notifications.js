@@ -49,67 +49,67 @@ const Notifications = () => {
 
   // Filter data
   const filteredNotifications = notifications.filter(n => {
-    const matchesSearch = n.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          n.message.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = filterType === "all" || n.type === filterType;
-    const matchesPriority = filterPriority === "all" || n.priority === filterPriority;
-    const matchesReadStatus = showRead || !n.read;
-    return matchesSearch && matchesType && matchesPriority && matchesReadStatus;
-  });
+  const matchesSearch = n.message.toLowerCase().includes(searchTerm.toLowerCase());
+  const matchesReadStatus = showRead || !n.read;
+  return matchesSearch && matchesReadStatus;
+});
 
-  return (
-    <div>
-      <h2>Notifikasi</h2>
-      {/* Search & filter */}
-      <InputGroup className="mb-3">
-        <InputGroup.Text>
-          <FontAwesomeIcon icon={faSearch} />
-        </InputGroup.Text>
-        <Form.Control
-          type="text"
-          placeholder="Cari notifikasi..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </InputGroup>
+return (
+  <div>
+    {/* Search bar */}
+    <InputGroup className="mb-3">
+      <InputGroup.Text>
+        <FontAwesomeIcon icon={faSearch} />
+      </InputGroup.Text>
+      <Form.Control
+        type="text"
+        placeholder="Cari notifikasi..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
+    </InputGroup>
 
-      {/* List notifikasi */}
-      {filteredNotifications.length === 0 ? (
-        <Alert variant="info">Tidak ada notifikasi</Alert>
-      ) : (
-        <ListGroup>
-          {filteredNotifications.map((n) => (
-            <ListGroup.Item
-              key={n.id}
-              action
-              onClick={() => handleViewNotification(n)}
-            >
-              <div className="d-flex justify-content-between align-items-center">
-                <span>
-                  {n.title}{" "}
-                  {!n.read && (
-                    <FontAwesomeIcon icon={faEnvelope} className="text-primary" />
-                  )}
-                </span>
-                <Badge bg="secondary">{n.priority}</Badge>
-              </div>
-              <small className="text-muted">{n.message}</small>
-            </ListGroup.Item>
-          ))}
-        </ListGroup>
-      )}
+    {/* List notifikasi */}
+    {filteredNotifications.length === 0 ? (
+      <Alert variant="info">Tidak ada notifikasi</Alert>
+    ) : (
+     <ListGroup>
+  {filteredNotifications.map((n) => (
+    <ListGroup.Item
+      key={n.id}
+      action
+      onClick={() => handleViewNotification(n)}
+    >
+      <div className="d-flex justify-content-between align-items-center">
+        <span>
+          {n.message}{" "}
+          {!n.read && (
+            <FontAwesomeIcon icon={faEnvelope} className="text-primary" />
+          )}
+        </span>
+        <small className="text-muted">
+          {new Date(n.timestamp).toLocaleString()}
+        </small>
+      </div>
+    </ListGroup.Item>
+  ))}
+</ListGroup>
+    )}
 
-      {/* Modal detail */}
-      <Modal show={showModal} onHide={() => setShowModal(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>{selectedNotification?.title}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>{selectedNotification?.message}</p>
-        </Modal.Body>
-      </Modal>
-    </div>
-  );
+    {/* Modal detail */}
+    <Modal show={showModal} onHide={() => setShowModal(false)}>
+      <Modal.Header closeButton>
+        <Modal.Title>Detail Notifikasi</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <p>{selectedNotification?.message}</p>
+        <small className="text-muted">
+          Timestamp: {selectedNotification?.timestamp}
+        </small>
+      </Modal.Body>
+    </Modal>
+  </div>
+);
 };
 
 export default Notifications;
