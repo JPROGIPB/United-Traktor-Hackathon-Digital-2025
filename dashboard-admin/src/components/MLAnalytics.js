@@ -1,484 +1,289 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Row, 
-  Col, 
-  Card, 
-  Button, 
-  Form, 
-  Badge, 
-  Alert,
-  ProgressBar,
-  Table,
-  Dropdown
-} from 'react-bootstrap';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import './MLAnalytics.css';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Row, Col, Card, Badge, Alert, Button, Spinner, ListGroup } from 'react-bootstrap';
+import MLService from '../services/MLService';
+import { db } from '../config/firebase';
+import { ref as dbRefF, get } from 'firebase/database';
+import { Doughnut, Line } from 'react-chartjs-2';
+import {
+  Chart as ChartJS,
+  ArcElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+} from 'chart.js';
 
-import { 
-  faChartLine,
-  faChartBar,
-  faChartPie,
-  faBrain,
-  faEye,
-  faUser,
-  faCar,
-  faExclamationTriangle,
-  faCheckCircle,
-  faClock,
-  faDownload,
-  faFilter,
-  faCalendar,
-  faCog,
-  faRefresh
-} from '@fortawesome/free-solid-svg-icons';
+ChartJS.register(ArcElement, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
 
-const MLAnalytics = () => {
-  const [timeRange, setTimeRange] = useState('24h');
-  const [selectedCamera, setSelectedCamera] = useState('all');
-  const [analyticsData, setAnalyticsData] = useState({});
-  const [performanceMetrics, setPerformanceMetrics] = useState({});
-  const [detectionHistory, setDetectionHistory] = useState([]);
+const clamp = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v));
 
-  // Sample analytics data
-  const sampleAnalytics = {
-    totalDetections: 1247,
-    faceRecognitions: 892,
-    objectDetections: 355,
-    accuracy: 94.2,
-    processingTime: 0.8,
-    alerts: 23,
-    falsePositives: 12,
-    systemUptime: 99.8
+function Gauge({ label, value, color }) {
+  const display = Math.round(clamp(Number(value) || 0));
+  const data = {
+    labels: [label, ''],
+    datasets: [
+      {
+        data: [display, 100 - display],
+        backgroundColor: [color, '#e9ecef'],
+        borderWidth: 0,
+      },
+    ],
   };
 
-  const samplePerformance = {
-    cpu: 45,
-    gpu: 78,
-    memory: 62,
-    network: 23,
-    fps: 28,
-    latency: 120
+  const options = {
+    rotation: -Math.PI,
+    circumference: Math.PI,
+    cutout: '72%',
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    maintainAspectRatio: false,
   };
 
-  const sampleDetectionHistory = [
-    {
-      id: 1,
-      timestamp: '2024-01-15 14:30:00',
-      camera: 'Camera 1',
-      type: 'face_recognition',
-      confidence: 0.95,
-      details: 'John Doe - Authorized Access',
-      status: 'success'
-    },
-    {
-      id: 2,
-      timestamp: '2024-01-15 14:28:00',
-      camera: 'Camera 2',
-      type: 'object_detection',
-      confidence: 0.87,
-      details: 'Vehicle Detected - Plate: B 1234 ABC',
-      status: 'success'
-    },
-    {
-      id: 3,
-      timestamp: '2024-01-15 14:25:00',
-      camera: 'Camera 4',
-      type: 'face_recognition',
-      confidence: 0.92,
-      details: 'Unknown Person - Unauthorized',
-      status: 'alert'
-    },
-    {
-      id: 4,
-      timestamp: '2024-01-15 14:22:00',
-      camera: 'Camera 1',
-      type: 'behavior_analysis',
-      confidence: 0.78,
-      details: 'Suspicious Activity Detected',
-      status: 'warning'
+  return (
+    <Card className="h-100 text-center">
+      <Card.Body style={{ position: 'relative', padding: '1rem' }}>
+        <div style={{ height: 120, position: 'relative' }}>
+          <Doughnut data={data} options={options} />
+          <div style={{ position: 'absolute', left: 0, right: 0, top: '38%', textAlign: 'center', fontWeight: 600 }}>
+            <div style={{ fontSize: 18 }}>{display}%</div>
+            <div style={{ fontSize: 12, color: '#6c757d' }}>{label}</div>
+          </div>
+        </div>
+      </Card.Body>
+    </Card>
+  );
+}
+
+export default function MLAnalytics() {
+  const [cpu, setCpu] = useState(0);
+  const [mem, setMem] = useState(0);
+  const [net, setNet] = useState(0);
+  const [cpuHistory, setCpuHistory] = useState([]);
+  const [modelInfo, setModelInfo] = useState(null);
+  const [statusInfo, setStatusInfo] = useState(null);
+  const [dataSource, setDataSource] = useState('api');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const pollingRef = useRef(null);
+  const modelInfoRef = useRef(null);
+
+  const pollStatus = useCallback(async () => {
+    // Prefer ML API if available, otherwise fallback to Firebase RTDB
+    try {
+      const t0 = performance.now();
+      await MLService.healthCheck();
+      const t1 = performance.now();
+      const latencyMs = Math.round(t1 - t0);
+      const netScore = clamp(100 - (latencyMs / 500) * 100);
+
+      const status = await MLService.getModelStatus().catch(() => ({}));
+      const cpuVal = Number(status.cpu_usage) || 0;
+      const memVal = Number(status.memory_usage) || 0;
+
+      setCpu(clamp(cpuVal));
+      setMem(clamp(memVal));
+      setNet(clamp(netScore));
+      setStatusInfo(status || null);
+      setCpuHistory((s) => {
+        const next = [...s, { t: new Date().toLocaleTimeString(), v: clamp(cpuVal) }];
+        return next.slice(-36);
+      });
+      setError(null);
+      setDataSource('api');
+      setLoading(false);
+    } catch (e) {
+      // API down -> fallback to Firebase
+      try {
+        const faceSnap = await get(dbRefF(db, '/logic_tables/face_recognition'));
+        const faceVal = faceSnap.exists() ? faceSnap.val() : null;
+        const devSnap = await get(dbRefF(db, '/device_monitoring'));
+        const devVal = devSnap.exists() ? devSnap.val() : {};
+
+        // pick first device if available
+        const firstDevice = Object.values(devVal)[0] || {};
+        const cpuVal = Number(firstDevice.cpu_usage ?? firstDevice.cpu_usage_percent ?? firstDevice.cpu ?? 0) || 0;
+        const memVal = Number(firstDevice.heap_used_pct ?? firstDevice.memory_heap_usage_percent ?? firstDevice.memory_usage ?? 0) || 0;
+
+        setCpu(clamp(cpuVal));
+        setMem(clamp(memVal));
+        // network score: derive from last_update_ms recency
+        const lastMs = firstDevice.last_update_ms || firstDevice.last_update || 0;
+        let netScore = 0;
+        if (lastMs) {
+          const age = (Date.now() - Number(lastMs));
+          netScore = clamp(Math.max(0, 100 - age / 1000));
+        } else {
+          netScore = 50;
+        }
+        setNet(clamp(netScore));
+        setStatusInfo({ is_streaming: false, model_loaded: !!faceVal });
+        setModelInfo(null);
+        setCpuHistory((s) => {
+          const next = [...s, { t: new Date().toLocaleTimeString(), v: clamp(cpuVal) }];
+          return next.slice(-36);
+        });
+        setError(null);
+        setDataSource('firebase');
+        setLoading(false);
+      } catch (inner) {
+        setError(inner?.message || String(inner));
+        setLoading(false);
+      }
     }
-  ];
-
-  useEffect(() => {
-    setAnalyticsData(sampleAnalytics);
-    setPerformanceMetrics(samplePerformance);
-    setDetectionHistory(sampleDetectionHistory);
   }, []);
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'success':
-        return <Badge bg="success">Success</Badge>;
-      case 'alert':
-        return <Badge bg="danger">Alert</Badge>;
-      case 'warning':
-        return <Badge bg="warning">Warning</Badge>;
-      default:
-        return <Badge bg="secondary">Unknown</Badge>;
+  const refreshModelInfo = useCallback(async () => {
+    try {
+      const info = await MLService.getModelInfo().catch(() => null);
+      setModelInfo(info || null);
+    } catch (e) {
+      // non-fatal
     }
+  }, []);
+
+  useEffect(() => {
+    // initial
+    pollStatus();
+    refreshModelInfo();
+
+    // poll status frequently, model info less often
+    pollingRef.current = setInterval(pollStatus, 3000);
+    modelInfoRef.current = setInterval(refreshModelInfo, 15000);
+
+    return () => {
+      clearInterval(pollingRef.current);
+      clearInterval(modelInfoRef.current);
+    };
+  }, [pollStatus, refreshModelInfo]);
+
+  const cpuLineData = {
+    labels: cpuHistory.map((p) => p.t),
+    datasets: [
+      {
+        label: 'CPU %',
+        data: cpuHistory.map((p) => p.v),
+        borderColor: '#007bff',
+        backgroundColor: 'rgba(0,123,255,0.12)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+      },
+    ],
   };
 
-  const getConfidenceColor = (confidence) => {
-    if (confidence >= 0.9) return 'success';
-    if (confidence >= 0.7) return 'warning';
-    return 'danger';
-  };
-
-  const getPerformanceColor = (value, threshold) => {
-    if (value <= threshold) return 'success';
-    if (value <= threshold * 1.5) return 'warning';
-    return 'danger';
+  const lineOptions = {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
+    scales: { x: { display: false }, y: { min: 0, max: 100 } },
+    maintainAspectRatio: false,
   };
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h4>ML Analytics</h4>
         <div>
-          <h2><FontAwesomeIcon icon={faChartLine} className="me-2" />ML Analytics Dashboard</h2>
-          <p className="text-muted">Monitor performa dan analisis Machine Learning</p>
-        </div>
-        <div className="d-flex gap-2">
-          <Form.Select 
-            value={timeRange} 
-            onChange={(e) => setTimeRange(e.target.value)}
-            style={{ width: 'auto' }}
-          >
-            <option value="1h">Last Hour</option>
-            <option value="24h">Last 24 Hours</option>
-            <option value="7d">Last 7 Days</option>
-            <option value="30d">Last 30 Days</option>
-          </Form.Select>
-          <Form.Select 
-            value={selectedCamera} 
-            onChange={(e) => setSelectedCamera(e.target.value)}
-            style={{ width: 'auto' }}
-          >
-            <option value="all">All Cameras</option>
-            <option value="camera1">Camera 1</option>
-            <option value="camera2">Camera 2</option>
-            <option value="camera3">Camera 3</option>
-            <option value="camera4">Camera 4</option>
-          </Form.Select>
-          <Button variant="outline-secondary">
-            <FontAwesomeIcon icon={faDownload} className="me-2" />
-            Export Report
-          </Button>
-          <Button variant="outline-primary">
-            <FontAwesomeIcon icon={faRefresh} className="me-2" />
-            Refresh
-          </Button>
+          <Badge bg="secondary">Auto-refresh every 3s</Badge>
+          <Badge bg={dataSource === 'api' ? 'primary' : 'warning'} style={{ marginLeft: 8 }}>{dataSource === 'api' ? 'API' : 'Firebase'}</Badge>
         </div>
       </div>
 
-      {/* Key Metrics */}
-      <Row className="mb-4">
-        <Col md={3}>
-          <Card className="text-center">
-            <Card.Body>
-              <FontAwesomeIcon icon={faBrain} size="2x" className="text-primary mb-2" />
-              <h5>Total Detections</h5>
-              <h3>{analyticsData.totalDetections?.toLocaleString()}</h3>
-              <small className="text-muted">Last {timeRange}</small>
-              <ProgressBar 
-                now={85} 
-                variant="primary" 
-                className="mt-2"
-                style={{ height: '4px' }}
-              />
-            </Card.Body>
-          </Card>
+      {error && <Alert variant="danger">{String(error)}</Alert>}
+
+      <Row className="g-3 mb-3">
+        <Col md={4}>
+          <Gauge label="CPU" value={cpu} color="#007bff" />
         </Col>
-        <Col md={3}>
-          <Card className="text-center">
-            <Card.Body>
-              <FontAwesomeIcon icon={faUser} size="2x" className="text-success mb-2" />
-              <h5>Face Recognitions</h5>
-              <h3>{analyticsData.faceRecognitions?.toLocaleString()}</h3>
-              <small className="text-muted">Success rate: {analyticsData.accuracy}%</small>
-              <ProgressBar 
-                now={analyticsData.accuracy} 
-                variant="success" 
-                className="mt-2"
-                style={{ height: '4px' }}
-              />
-            </Card.Body>
-          </Card>
+        <Col md={4}>
+          <Gauge label="Memory" value={mem} color="#28a745" />
         </Col>
-        <Col md={3}>
-          <Card className="text-center">
-            <Card.Body>
-              <FontAwesomeIcon icon={faCar} size="2x" className="text-warning mb-2" />
-              <h5>Object Detections</h5>
-              <h3>{analyticsData.objectDetections?.toLocaleString()}</h3>
-              <small className="text-muted">Vehicles, people, objects</small>
-              <ProgressBar 
-                now={72} 
-                variant="warning" 
-                className="mt-2"
-                style={{ height: '4px' }}
-              />
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={3}>
-          <Card className="text-center">
-            <Card.Body>
-              <FontAwesomeIcon icon={faExclamationTriangle} size="2x" className="text-danger mb-2" />
-              <h5>Security Alerts</h5>
-              <h3>{analyticsData.alerts}</h3>
-              <small className="text-muted">False positives: {analyticsData.falsePositives}</small>
-              <ProgressBar 
-                now={15} 
-                variant="danger" 
-                className="mt-2"
-                style={{ height: '4px' }}
-              />
-            </Card.Body>
-          </Card>
+        <Col md={4}>
+          <Gauge label="Network" value={net} color="#ffc107" />
         </Col>
       </Row>
 
-      {/* Performance Metrics */}
-      <Row className="mb-4">
-        <Col lg={8}>
+      <Row>
+        <Col md={8}>
+          <Card className="mb-3">
+            <Card.Header>CPU history</Card.Header>
+            <Card.Body style={{ height: 180 }}>
+              {loading ? (
+                <div className="d-flex justify-content-center align-items-center" style={{ height: '100%' }}>
+                  <Spinner animation="border" />
+                </div>
+              ) : (
+                <Line data={cpuLineData} options={lineOptions} />
+              )}
+            </Card.Body>
+          </Card>
+
           <Card>
-            <Card.Header>
-              <h5>System Performance</h5>
-            </Card.Header>
+            <Card.Header>Recognition snapshot</Card.Header>
             <Card.Body>
-              <Row>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between">
-                      <span>CPU Usage</span>
-                      <span className="text-muted">{performanceMetrics.cpu}%</span>
-                    </div>
-                    <ProgressBar 
-                      now={performanceMetrics.cpu} 
-                      variant={getPerformanceColor(performanceMetrics.cpu, 50)}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between">
-                      <span>GPU Usage</span>
-                      <span className="text-muted">{performanceMetrics.gpu}%</span>
-                    </div>
-                    <ProgressBar 
-                      now={performanceMetrics.gpu} 
-                      variant={getPerformanceColor(performanceMetrics.gpu, 80)}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between">
-                      <span>Memory Usage</span>
-                      <span className="text-muted">{performanceMetrics.memory}%</span>
-                    </div>
-                    <ProgressBar 
-                      now={performanceMetrics.memory} 
-                      variant={getPerformanceColor(performanceMetrics.memory, 70)}
-                      className="mt-1"
-                    />
-                  </div>
-                </Col>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between">
-                      <span>Network Usage</span>
-                      <span className="text-muted">{performanceMetrics.network}%</span>
-                    </div>
-                    <ProgressBar 
-                      now={performanceMetrics.network} 
-                      variant={getPerformanceColor(performanceMetrics.network, 30)}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between">
-                      <span>Processing FPS</span>
-                      <span className="text-muted">{performanceMetrics.fps} FPS</span>
-                    </div>
-                    <ProgressBar 
-                      now={(performanceMetrics.fps / 30) * 100} 
-                      variant={getPerformanceColor(performanceMetrics.fps, 25)}
-                      className="mt-1"
-                    />
-                  </div>
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between">
-                      <span>System Uptime</span>
-                      <span className="text-muted">{analyticsData.systemUptime}%</span>
-                    </div>
-                    <ProgressBar 
-                      now={analyticsData.systemUptime} 
-                      variant="success"
-                      className="mt-1"
-                    />
-                  </div>
-                </Col>
-              </Row>
+              <div className="text-muted">Latest recognition status and sample metrics.</div>
+              <ListGroup variant="flush" className="mt-2">
+                <ListGroup.Item>
+                  Streaming: <strong>{statusInfo?.is_streaming ? 'Yes' : 'No'}</strong>
+                </ListGroup.Item>
+                <ListGroup.Item>
+                  Model loaded: <strong>{statusInfo?.model_loaded ? 'Yes' : 'No'}</strong>
+                </ListGroup.Item>
+                <ListGroup.Item>
+                  Active detections: <strong>{statusInfo?.active_detections ?? '-'}</strong>
+                </ListGroup.Item>
+              </ListGroup>
             </Card.Body>
           </Card>
         </Col>
-        <Col lg={4}>
+
+        <Col md={4}>
+          <Card className="mb-3">
+            <Card.Header>Model info</Card.Header>
+            <Card.Body>
+              {modelInfo ? (
+                <ListGroup variant="flush">
+                  <ListGroup.Item>
+                    Accuracy: <strong>{modelInfo.accuracy != null ? `${(modelInfo.accuracy * 100).toFixed(2)}%` : 'N/A'}</strong>
+                  </ListGroup.Item>
+                  <ListGroup.Item>
+                    F1 score: <strong>{modelInfo.f1_score != null ? modelInfo.f1_score.toFixed(3) : 'N/A'}</strong>
+                  </ListGroup.Item>
+                  <ListGroup.Item>
+                    Known persons: <strong>{modelInfo.known_persons?.length ?? modelInfo.known_count ?? 'N/A'}</strong>
+                  </ListGroup.Item>
+                  <ListGroup.Item>
+                    Total encodings: <strong>{modelInfo.total_encodings ?? 'N/A'}</strong>
+                  </ListGroup.Item>
+                  <ListGroup.Item>
+                    Model version: <strong>{modelInfo.version ?? 'unknown'}</strong>
+                  </ListGroup.Item>
+                </ListGroup>
+              ) : (
+                <div className="text-muted">Model info not available.</div>
+              )}
+            </Card.Body>
+          </Card>
+
           <Card>
-            <Card.Header>
-              <h5>Detection Accuracy</h5>
-            </Card.Header>
-            <Card.Body className="text-center">
-              <div className="position-relative" style={{ width: '150px', height: '150px', margin: '0 auto' }}>
-                <svg width="150" height="150" viewBox="0 0 150 150">
-                  <circle
-                    cx="75"
-                    cy="75"
-                    r="60"
-                    fill="none"
-                    stroke="#e9ecef"
-                    strokeWidth="12"
-                  />
-                  <circle
-                    cx="75"
-                    cy="75"
-                    r="60"
-                    fill="none"
-                    stroke="#28a745"
-                    strokeWidth="12"
-                    strokeDasharray={`${2 * Math.PI * 60 * (analyticsData.accuracy / 100)} ${2 * Math.PI * 60}`}
-                    strokeDashoffset={2 * Math.PI * 60 * 0.25}
-                    transform="rotate(-90 75 75)"
-                  />
-                </svg>
-                <div className="position-absolute top-50 start-50 translate-middle">
-                  <h3 className="mb-0">{analyticsData.accuracy}%</h3>
-                  <small className="text-muted">Accuracy</small>
-                </div>
-              </div>
-              <div className="mt-3">
-                <div className="d-flex justify-content-between">
-                  <span>Processing Time</span>
-                  <span>{analyticsData.processingTime}ms</span>
-                </div>
-                <div className="d-flex justify-content-between">
-                  <span>Latency</span>
-                  <span>{performanceMetrics.latency}ms</span>
-                </div>
+            <Card.Header>Quick actions</Card.Header>
+            <Card.Body>
+              <div className="d-grid gap-2">
+                <Button size="sm" variant="outline-primary" onClick={() => { pollStatus(); refreshModelInfo(); }}>
+                  Refresh now
+                </Button>
+                <Button size="sm" variant="outline-warning" onClick={() => MLService.retrainModel().then(() => refreshModelInfo()).catch(() => {})}>
+                  Retrain model
+                </Button>
+                <Button size="sm" variant="outline-secondary" onClick={() => MLService.initialize().then(() => { pollStatus(); refreshModelInfo(); }).catch(() => {})}>
+                  Reconnect
+                </Button>
               </div>
             </Card.Body>
           </Card>
-        </Col>
-      </Row>
-
-      {/* Detection History */}
-      <Card>
-        <Card.Header>
-          <div className="d-flex justify-content-between align-items-center">
-            <h5>Recent Detections</h5>
-            <div className="d-flex gap-2">
-              <Button variant="outline-secondary" size="sm">
-                <FontAwesomeIcon icon={faFilter} className="me-1" />
-                Filter
-              </Button>
-              <Button variant="outline-secondary" size="sm">
-                <FontAwesomeIcon icon={faDownload} className="me-1" />
-                Export
-              </Button>
-            </div>
-          </div>
-        </Card.Header>
-        <Card.Body>
-          <Table responsive>
-            <thead>
-              <tr>
-                <th>Timestamp</th>
-                <th>Camera</th>
-                <th>Type</th>
-                <th>Confidence</th>
-                <th>Details</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {detectionHistory.map((detection) => (
-                <tr key={detection.id}>
-                  <td>
-                    <div>
-                      <FontAwesomeIcon icon={faClock} className="me-1 text-muted" />
-                      {new Date(detection.timestamp).toLocaleString()}
-                    </div>
-                  </td>
-                  <td>
-                    <Badge bg="info">{detection.camera}</Badge>
-                  </td>
-                  <td>
-                    <div>
-                      <FontAwesomeIcon 
-                        icon={detection.type === 'face_recognition' ? faUser : 
-                              detection.type === 'object_detection' ? faCar : faEye} 
-                        className="me-1" 
-                      />
-                      {detection.type.replace('_', ' ').toUpperCase()}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="d-flex align-items-center">
-                      <div 
-                        className={`badge ${getConfidenceColor(detection.confidence)}`}
-                        style={{ width: '12px', height: '12px', borderRadius: '50%' }}
-                      />
-                      <span className="ms-2">{(detection.confidence * 100).toFixed(1)}%</span>
-                    </div>
-                  </td>
-                  <td>
-                    <small>{detection.details}</small>
-                  </td>
-                  <td>{getStatusBadge(detection.status)}</td>
-                  <td>
-                    <Dropdown>
-                      <Dropdown.Toggle variant="outline-secondary" size="sm">
-                        <FontAwesomeIcon icon={faCog} />
-                      </Dropdown.Toggle>
-                      <Dropdown.Menu>
-                        <Dropdown.Item>
-                          <FontAwesomeIcon icon={faEye} className="me-2" />
-                          View Details
-                        </Dropdown.Item>
-                        <Dropdown.Item>
-                          <FontAwesomeIcon icon={faDownload} className="me-2" />
-                          Download Image
-                        </Dropdown.Item>
-                        <Dropdown.Item>
-                          <FontAwesomeIcon icon={faChartLine} className="me-2" />
-                          Analyze Pattern
-                        </Dropdown.Item>
-                      </Dropdown.Menu>
-                    </Dropdown>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card.Body>
-      </Card>
-
-      {/* Alerts and Warnings */}
-      <Row className="mt-4">
-        <Col md={6}>
-          <Alert variant="warning">
-            <FontAwesomeIcon icon={faExclamationTriangle} className="me-2" />
-            <strong>Performance Warning:</strong> GPU usage is high (78%). Consider optimizing model inference.
-          </Alert>
-        </Col>
-        <Col md={6}>
-          <Alert variant="info">
-            <FontAwesomeIcon icon={faCheckCircle} className="me-2" />
-            <strong>System Status:</strong> All ML models are running optimally. Accuracy maintained at 94.2%.
-          </Alert>
         </Col>
       </Row>
     </div>
   );
-};
-
-export default MLAnalytics;
+}

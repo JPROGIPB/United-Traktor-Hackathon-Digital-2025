@@ -12,6 +12,7 @@ import {
   faChartLine,
 } from "@fortawesome/free-solid-svg-icons";
 import { getEmployees } from "../services/EmployeeService";
+import { useSettings } from '../contexts/SettingsContext';
 
 const SecurityAccess = () => {
   const [employees, setEmployees] = useState([]);
@@ -29,50 +30,52 @@ const SecurityAccess = () => {
     fetchData();
   }, []);
 
+  const { t, language } = useSettings();
+
   const securityModules = [
     {
-      title: "Data Karyawan",
-      description: "Kelola data karyawan dan akses mereka",
+      title: t('employee_data') || 'Data Karyawan',
+      description: language === 'id' ? 'Kelola data karyawan dan akses mereka' : 'Manage employee data and their access',
       icon: faUsers,
       path: "/employee-data",
       color: "primary",
       count: employees.length,
     },
     {
-      title: "Permintaan Tamu",
-      description: "Lihat dan kelola permintaan akses tamu",
+      title: t('visitor_requests') || 'Permintaan Tamu',
+      description: language === 'id' ? 'Lihat dan kelola permintaan akses tamu' : 'View and manage guest access requests',
       icon: faUserPlus,
       path: "/visitor-requests",
       color: "warning",
       count: pendingRequests,
     },
     {
-      title: "Notifikasi",
-      description: "Lihat semua notifikasi sistem keamanan",
+      title: t('notifications_menu') || 'Notifikasi',
+      description: language === 'id' ? 'Lihat semua notifikasi sistem keamanan' : 'View all security system notifications',
       icon: faBell,
       path: "/notifications",
       color: "info",
       count: 12,
     },
     {
-      title: "Camera Feed",
-      description: "Monitor kamera keamanan real-time",
+      title: t('camera_feed') || 'Camera Feed',
+      description: language === 'id' ? 'Monitor kamera keamanan real-time' : 'Monitor real-time security cameras',
       icon: faVideo,
       path: "/camera-feed",
       color: "success",
       count: 4,
     },
     {
-      title: "Smart Door Control",
-      description: "Kontrol pintu pintar dan akses",
+      title: t('smart_door') || 'Smart Door Control',
+      description: language === 'id' ? 'Kontrol pintu pintar dan akses' : 'Control smart doors and access',
       icon: faDoorOpen,
       path: "/smart-door",
       color: "danger",
       count: 2,
     },
     {
-      title: "Analytics",
-      description: "Analisis data keamanan dan laporan",
+      title: t('ml_analytics') || 'Analytics',
+      description: language === 'id' ? 'Analisis data keamanan dan laporan' : 'Analyze security data and reports',
       icon: faChartLine,
       path: "/",
       color: "secondary",

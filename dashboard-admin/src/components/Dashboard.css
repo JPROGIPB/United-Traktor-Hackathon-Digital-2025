@@ -1,0 +1,40 @@
+/* Styles for the dashboard header clock/time */
+.dashboard-time-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.03);
+  border-radius: 8px;
+  border: 1px solid rgba(0,0,0,0.04);
+  min-width: 220px;
+}
+
+.dashboard-time-box .fa-clock {
+  color: #6c757d;
+  font-size: 18px;
+}
+
+.dashboard-time-box .time-value {
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.dashboard-time-box .time-sub {
+  font-size: 0.78rem;
+  color: #6c757d;
+  line-height: 1;
+}
+
+/* Ensure the right header area has breathing room from page edges */
+.dashboard-header-right {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-time-box { min-width: 140px; gap: 8px; padding: 6px 10px; }
+  .dashboard-time-box .time-value { font-size: 0.95rem; }
+  .dashboard-time-box .time-sub { font-size: 0.7rem; }
+}

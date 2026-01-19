@@ -52,70 +52,39 @@ const CameraTest = () => {
   };
 
   return (
-    <div style={{ padding: '20px' }}>
+    <div className="page-padding">
       <h2>Camera Test</h2>
-      
-      <div style={{ marginBottom: '20px' }}>
-        <button 
+
+      <div className="mb-3">
+        <button
           onClick={stream ? stopCamera : startCamera}
           disabled={isLoading}
-          style={{
-            padding: '10px 20px',
-            backgroundColor: stream ? '#dc3545' : '#28a745',
-            color: 'white',
-            border: 'none',
-            borderRadius: '5px',
-            cursor: 'pointer'
-          }}
+          className={`btn ${stream ? 'btn-danger' : 'btn-success'}`}
         >
           {isLoading ? 'Loading...' : stream ? 'Stop Camera' : 'Start Camera'}
         </button>
       </div>
 
       {error && (
-        <div style={{ 
-          padding: '10px', 
-          backgroundColor: '#f8d7da', 
-          color: '#721c24', 
-          borderRadius: '5px',
-          marginBottom: '20px'
-        }}>
-          Error: {error}
+        <div className="mb-3">
+          <div className="alert alert-danger">Error: {error}</div>
         </div>
       )}
 
-      <div style={{ 
-        width: '640px', 
-        height: '480px', 
-        backgroundColor: '#000',
-        position: 'relative'
-      }}>
+      <div className="camera-test-viewport">
         <video
           ref={videoRef}
           autoPlay
           muted
           playsInline
-          style={{ 
-            width: '100%', 
-            height: '100%',
-            display: stream ? 'block' : 'none'
-          }}
+          style={{ display: stream ? 'block' : 'none' }}
         />
         {!stream && (
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            color: 'white',
-            textAlign: 'center'
-          }}>
-            Camera not active
-          </div>
+          <div className="camera-overlay">Camera not active</div>
         )}
       </div>
 
-      <div style={{ marginTop: '20px' }}>
+      <div className="mt-3">
         <h3>Debug Info:</h3>
         <ul>
           <li>getUserMedia supported: {navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'Yes' : 'No'}</li>

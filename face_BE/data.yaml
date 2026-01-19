@@ -1,0 +1,6 @@
+names:
+  0: model-spoof
+path: C:\Users\Julman Waruwu\Downloads\yolov8\projectUT.v2i.yolov8-obb
+test: test/images
+train: train/images
+val: valid/images

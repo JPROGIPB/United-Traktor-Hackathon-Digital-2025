@@ -1,53 +1,74 @@
-import { db } from '../config/firebase'; // Import db, bukan database
-import { ref, onValue, update, remove } from 'firebase/database';
+import { db } from "../config/firebase"; // Import db, bukan database
+import { ref, onValue, update, remove } from "firebase/database";
+// Normalize incoming timestamp (handles ms, seconds)
+const normalizeTimestamp = (ts) => {
+  if (ts === undefined || ts === null) return null;
+  const n = Number(ts);
+  if (isNaN(n)) return null;
+  // if looks like seconds (10 digits or less), convert to ms
+  if (n > 0 && n < 1e11) {
+    return n * 1000;
+  }
+  return n;
+};
 
 // Structure data yang diharapkan dari Firebase
 const transformNotificationData = (firebaseData) => {
   if (!firebaseData) return [];
-  
-  return Object.entries(firebaseData).map(([id, notification]) => ({
-    id: id,
-    title: generateTitleFromMessage(notification.message),
-    message: notification.message,
-    read: notification.read || false,
-    timestamp: notification.timestamp || Date.now(),
-    type: getNotificationType(notification.message),
-    priority: getNotificationPriority(notification.message)
-  })).sort((a, b) => b.timestamp - a.timestamp);
+
+  return Object.entries(firebaseData)
+    .map(([id, notification]) => {
+      const msg = notification && (notification.message || notification.msg || notification.title || "") ;
+      const ts = normalizeTimestamp(notification && (notification.timestamp_ms ?? notification.timestamp));
+      return {
+        id: id,
+        title: notification && (notification.title || generateTitleFromMessage(msg)),
+        message: msg,
+        read: !!(notification && notification.read),
+        timestamp: ts || Date.now(),
+        type: getNotificationType(msg),
+        priority: getNotificationPriority(msg),
+        device: notification && (notification.device || notification.deviceId || null),
+      };
+    })
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 };
 
 // Generate title dari message
 const generateTitleFromMessage = (message) => {
-  if (message.includes('Access granted to:') || message.includes('Akses diberikan kepada:')) {
-    return 'Akses Diberikan';
-  } else if (message.includes('Guest access request from:')) {
-    return 'Permintaan Akses Tamu';
+  if (!message || typeof message !== 'string') return "Notifikasi Sistem";
+  if (message.includes("Access granted to:") || message.includes("Akses diberikan kepada:")) {
+    return "Akses Diberikan";
+  } else if (message.includes("Guest access request from:")) {
+    return "Permintaan Akses Tamu";
   }
-  return 'Notifikasi Sistem';
+  return "Notifikasi Sistem";
 };
 
 // Tentukan tipe notifikasi
 const getNotificationType = (message) => {
-  if (message.includes('Access granted') || message.includes('Akses diberikan')) {
-    return 'access';
-  } else if (message.includes('Guest access request')) {
-    return 'guest';
+  if (!message || typeof message !== 'string') return "system";
+  if (message.includes("Access granted") || message.includes("Akses diberikan")) {
+    return "access";
+  } else if (message.includes("Guest access request") || message.includes("Permintaan Akses")) {
+    return "guest";
   }
-  return 'system';
+  return "system";
 };
 
 // Tentukan prioritas notifikasi
 const getNotificationPriority = (message) => {
-  if (message.includes('Guest access request')) {
-    return 'high';
+  if (!message || typeof message !== 'string') return "normal";
+  if (message.includes("Guest access request") || message.includes("Permintaan Akses")) {
+    return "high";
   }
-  return 'normal';
+  return "normal";
 };
 
 // Fetch notifications dari Firebase (real-time)
 export const fetchNotifications = (callback) => {
-  const notificationsRef = ref(db, 'notifications'); // Gunakan db, bukan database
-  
+  const notificationsRef = ref(db, "notifications"); // Gunakan db, bukan database
+
   const unsubscribe = onValue(notificationsRef, (snapshot) => {
     const data = snapshot.val();
     const transformedData = transformNotificationData(data);
@@ -64,7 +85,7 @@ export const markAsRead = async (id) => {
     await update(notificationRef, { read: true });
     return true;
   } catch (error) {
-    console.error('Error marking notification as read:', error);
+    console.error("Error marking notification as read:", error);
     throw error;
   }
 };
@@ -72,32 +93,36 @@ export const markAsRead = async (id) => {
 // Mark all as read
 export const markAllAsRead = async () => {
   try {
-    const notificationsRef = ref(db, 'notifications'); // Gunakan db
-    
+    const notificationsRef = ref(db, "notifications"); // Gunakan db
+
     // Get current notifications once
     return new Promise((resolve, reject) => {
-      onValue(notificationsRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-          const updates = {};
-          Object.keys(data).forEach(id => {
-            updates[`notifications/${id}/read`] = true;
-          });
-          
-          if (Object.keys(updates).length > 0) {
-            update(ref(db), updates)
-              .then(() => resolve(true))
-              .catch(reject);
+      onValue(
+        notificationsRef,
+        (snapshot) => {
+          const data = snapshot.val();
+          if (data) {
+            const updates = {};
+            Object.keys(data).forEach((id) => {
+              updates[`notifications/${id}/read`] = true;
+            });
+
+            if (Object.keys(updates).length > 0) {
+              update(ref(db), updates)
+                .then(() => resolve(true))
+                .catch(reject);
+            } else {
+              resolve(true);
+            }
           } else {
             resolve(true);
           }
-        } else {
-          resolve(true);
-        }
-      }, { onlyOnce: true });
+        },
+        { onlyOnce: true }
+      );
     });
   } catch (error) {
-    console.error('Error marking all notifications as read:', error);
+    console.error("Error marking all notifications as read:", error);
     throw error;
   }
 };
@@ -109,7 +134,7 @@ export const deleteNotification = async (id) => {
     await remove(notificationRef);
     return true;
   } catch (error) {
-    console.error('Error deleting notification:', error);
+    console.error("Error deleting notification:", error);
     throw error;
   }
 };
@@ -117,11 +142,11 @@ export const deleteNotification = async (id) => {
 // Delete all notifications
 export const deleteAllNotifications = async () => {
   try {
-    const notificationsRef = ref(db, 'notifications'); // Gunakan db
+    const notificationsRef = ref(db, "notifications"); // Gunakan db
     await remove(notificationsRef);
     return true;
   } catch (error) {
-    console.error('Error deleting all notifications:', error);
+    console.error("Error deleting all notifications:", error);
     throw error;
   }
 };

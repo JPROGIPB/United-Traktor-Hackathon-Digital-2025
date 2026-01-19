@@ -24,6 +24,8 @@ import {
   faKey
 } from "@fortawesome/free-solid-svg-icons";
 import firebaseService from "../services/FirebaseService";
+import { useSettings } from '../contexts/SettingsContext';
+import { API_BASE } from '../config';
 
 const EmployeeManager = () => {
   const [showModal, setShowModal] = useState(false);
@@ -31,16 +33,24 @@ const EmployeeManager = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Ambil data dari Firebase saat pertama kali load
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const data = await firebaseService.getEmployees();
+        const data = await firebaseService.getEmployees(8000);
+        // set employees immediately; do NOT try to fetch photos from Storage
+        // because this deployment doesn't store photo URLs in the DB.
         setEmployees(data);
+        // stop loading after we've set the DB-provided data
+        setLoading(false);
       } catch (err) {
         console.error("Error fetching employees:", err);
+        setEmployees([]);
+        setError(err.message || String(err));
       } finally {
+        // ensure loading is false in all cases
         setLoading(false);
       }
     };
@@ -95,19 +105,20 @@ const EmployeeManager = () => {
       employee.employeeId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       employee.department?.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  if (loading) return <p>Loading employees...</p>;
+  const { t, language } = useSettings();
+  if (loading) return <p>{language === 'id' ? 'Memuat karyawan...' : 'Loading employees...'}</p>;
+  if (error) return <div className="alert alert-danger">{language === 'id' ? 'Gagal memuat karyawan: ' : 'Failed to load employees: '}{error}</div>;
 
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
-          <h2>Data Karyawan</h2>
-          <p className="text-muted">Kelola data karyawan dan akses mereka</p>
+          <h2>{t('employee_data') || 'Data Karyawan'}</h2>
+          <p className="text-muted">{language === 'id' ? 'Kelola data karyawan dan akses mereka' : 'Manage employee data and their access'}</p>
         </div>
         <Button variant="primary" onClick={handleAddEmployee}>
           <FontAwesomeIcon icon={faPlus} className="me-2" />
-          Tambah Karyawan
+          {language === 'id' ? 'Tambah Karyawan' : 'Add Employee'}
         </Button>
       </div>
 
@@ -119,9 +130,9 @@ const EmployeeManager = () => {
               <InputGroup.Text>
                 <FontAwesomeIcon icon={faSearch} />
               </InputGroup.Text>
-              <Form.Control
+                <Form.Control
                 type="text"
-                placeholder="Cari karyawan..."
+                placeholder={language === 'id' ? 'Cari karyawan...' : 'Search employees...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -134,19 +145,46 @@ const EmployeeManager = () => {
       <Table responsive hover>
         <thead>
           <tr>
+            <th>Photo</th>
             <th>ID</th>
-            <th>Nama</th>
-            <th>Email</th>
-            <th>Departemen</th>
-            <th>Posisi</th>
-            <th>Level Akses</th>
-            <th>Status</th>
-            <th>Aksi</th>
+            <th>{language === 'id' ? 'Nama' : 'Name'}</th>
+            <th>{language === 'id' ? 'Email' : 'Email'}</th>
+            <th>{language === 'id' ? 'Departemen' : 'Department'}</th>
+            <th>{language === 'id' ? 'Posisi' : 'Position'}</th>
+            <th>{language === 'id' ? 'Level Akses' : 'Access Level'}</th>
+            <th>{language === 'id' ? 'Status' : 'Status'}</th>
+            <th>{language === 'id' ? 'Aksi' : 'Actions'}</th>
           </tr>
         </thead>
         <tbody>
           {filteredEmployees.map((employee) => (
             <tr key={employee.id}>
+              <td style={{ width: 80 }}>
+                {employee.photoUrl ? (
+                  <img src={employee.photoUrl} alt={employee.name} style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8 }} />
+                ) : (
+                  <>
+                    <img
+                      src={`${API_BASE}/profil_employee/${encodeURIComponent(employee.employeeId || employee.name || '')}.jpg`}
+                      alt={employee.name}
+                      style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8 }}
+                      onError={(e) => {
+                        // try alternative filename using name instead of employeeId
+                        const alt = `${API_BASE}/profil_employee/${encodeURIComponent(employee.name || employee.employeeId || '')}.jpg`;
+                        if (e.currentTarget.src !== alt) {
+                          e.currentTarget.src = alt;
+                        } else {
+                          // hide image element and leave placeholder
+                          e.currentTarget.style.display = 'none';
+                        }
+                      }}
+                    />
+                    <div style={{ width:56, height:56, display:'flex', alignItems:'center', justifyContent:'center', background:'#f1f3f5', borderRadius:8 }}>
+                      <FontAwesomeIcon icon={faUser} />
+                    </div>
+                  </>
+                )}
+              </td>
               <td>
                 <strong>{employee.employeeId}</strong>
               </td>
@@ -197,16 +235,18 @@ const EmployeeManager = () => {
 
       {/* Modal Add/Edit */}
       <Modal show={showModal} onHide={() => setShowModal(false)} size="lg">
-        <Modal.Header closeButton>
+          <Modal.Header closeButton>
           <Modal.Title>
-            {editingEmployee ? "Edit Karyawan" : "Tambah Karyawan Baru"}
+            {editingEmployee ? (language === 'id' ? 'Edit Karyawan' : 'Edit Employee') : (language === 'id' ? 'Tambah Karyawan Baru' : 'Add New Employee')}
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+          <Modal.Body>
           <EmployeeForm
             employee={editingEmployee}
             onSave={handleSaveEmployee}
             onCancel={() => setShowModal(false)}
+            language={language}
+            t={t}
           />
         </Modal.Body>
       </Modal>
@@ -215,7 +255,7 @@ const EmployeeManager = () => {
 };
 
 // Form Tambah/Edit
-const EmployeeForm = ({ employee, onSave, onCancel }) => {
+const EmployeeForm = ({ employee, onSave, onCancel, language, t }) => {
   const [formData, setFormData] = useState({
     name: employee?.name || "",
     employeeId: employee?.employeeId || "",
@@ -340,12 +380,12 @@ const EmployeeForm = ({ employee, onSave, onCancel }) => {
         </Form.Select>
       </Form.Group>
 
-      <div className="d-flex justify-content-end gap-2">
+        <div className="d-flex justify-content-end gap-2">
         <Button variant="secondary" onClick={onCancel}>
-          Batal
+          {language === 'id' ? 'Batal' : 'Cancel'}
         </Button>
         <Button variant="primary" type="submit">
-          {employee ? "Update" : "Simpan"}
+          {employee ? (language === 'id' ? 'Perbarui' : 'Update') : (language === 'id' ? 'Simpan' : 'Save')}
         </Button>
       </div>
     </Form>

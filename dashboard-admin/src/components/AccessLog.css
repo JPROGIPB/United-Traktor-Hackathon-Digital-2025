@@ -1,0 +1,428 @@
+/* Access Log Styles */
+.access-log-container {
+  padding: 20px;
+}
+
+.access-log-header {
+  display: flex;
+  justify-content: between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.access-log-title {
+  color: #2c3e50;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.access-log-badge {
+  font-size: 0.8rem;
+  margin-left: 10px;
+}
+
+/* Filter Section */
+.filter-section {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid #e9ecef;
+}
+
+/* Inline calendar panel between filters and results */
+.access-calendar {
+  background: white;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid #e9ecef;
+}
+
+.calendar-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:8px;
+}
+.calendar-grid {
+  display:grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap:6px;
+}
+.calendar-cell {
+  padding:8px;
+  text-align:center;
+  border-radius:6px;
+  cursor:pointer;
+}
+.calendar-cell.inmonth { background:#f8f9fa; }
+.calendar-cell.other { color:#9aa3ac; background:transparent; }
+.calendar-cell.selected { background:#0d6efd; color:white; }
+.calendar-weekdays { display:grid; grid-template-columns: repeat(7, 1fr); gap:6px; margin-bottom:6px; font-weight:600; font-size:0.85rem; }
+
+/* Smooth fade for results */
+.results-fade {
+  animation: fadeIn 260ms ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* selected day emphasis */
+.calendar-cell.selected { box-shadow: 0 6px 18px rgba(13,110,253,0.2); transform: translateY(-2px); }
+
+.filter-row {
+  display: flex;
+  gap: 15px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  flex: 1;
+  min-width: 200px;
+}
+
+.filter-label {
+  font-weight: 500;
+  color: #495057;
+  margin-bottom: 5px;
+  font-size: 0.9rem;
+}
+
+/* View Mode Toggle */
+.view-mode-toggle {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.view-mode-btn {
+  padding: 8px 12px;
+  border: 1px solid #dee2e6;
+  background: white;
+  color: #6c757d;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.view-mode-btn:hover {
+  background: #f8f9fa;
+  border-color: #adb5bd;
+}
+
+.view-mode-btn.active {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+/* Table Styles */
+.access-log-table {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.access-log-table th {
+  background: #343a40;
+  color: white;
+  font-weight: 600;
+  border: none;
+  padding: 15px 12px;
+  font-size: 0.9rem;
+}
+
+.access-log-table td {
+  padding: 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid #f1f3f4;
+}
+
+.access-log-table tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.access-log-table tbody tr.unread {
+  background: rgba(120, 90, 0, 0.06);
+  border-left: 4px solid #ffc107;
+}
+
+/* Card Styles */
+.access-log-card {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.access-log-card:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-color: #007bff;
+}
+
+.access-log-card.unread {
+  border-left: 4px solid #ffc107;
+  background: rgba(120, 90, 0, 0.06);
+}
+
+.access-log-card-content {
+  padding: 15px;
+}
+
+.access-log-card-header {
+  display: flex;
+  justify-content: between;
+  align-items: start;
+  margin-bottom: 10px;
+}
+
+.access-log-card-title {
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 5px;
+}
+
+.access-log-card-message {
+  color: #6c757d;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.access-log-card-meta {
+  display: flex;
+  justify-content: between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: #6c757d;
+}
+
+.access-log-card-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+/* Status Badges */
+.status-badge {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.status-badge.success {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-badge.warning {
+  background: rgba(120, 90, 0, 0.06);
+  color: #856404;
+}
+
+.status-badge.danger {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.status-badge.info {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+
+/* Type Badges */
+.type-badge {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.type-badge.access_granted {
+  background: #d4edda;
+  color: #155724;
+}
+
+.type-badge.access_denied {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.type-badge.security_breach {
+  background: rgba(120, 90, 0, 0.06);
+  color: #856404;
+}
+
+.type-badge.system {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+
+/* Action Buttons */
+.action-btn {
+  padding: 6px 10px;
+  border: 1px solid #dee2e6;
+  background: white;
+  color: #6c757d;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  font-size: 0.8rem;
+}
+
+.action-btn:hover {
+  background: #f8f9fa;
+  border-color: #adb5bd;
+}
+
+.action-btn.danger:hover {
+  background: #dc3545;
+  color: white;
+  border-color: #dc3545;
+}
+
+.action-btn.info:hover {
+  background: #17a2b8;
+  color: white;
+  border-color: #17a2b8;
+}
+
+/* Modal Styles */
+.access-log-modal .modal-header {
+  background: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.access-log-modal .modal-title {
+  color: #2c3e50;
+  font-weight: 600;
+}
+
+.access-log-modal .modal-body {
+  padding: 20px;
+}
+
+.access-log-detail-row {
+  margin-bottom: 15px;
+}
+
+.access-log-detail-label {
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 5px;
+}
+
+.access-log-detail-value {
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+/* Export Button */
+.export-btn {
+  background: #28a745;
+  border-color: #28a745;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.export-btn:hover {
+  background: #218838;
+  border-color: #1e7e34;
+  color: white;
+}
+
+/* Loading States */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
+  color: #6c757d;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6c757d;
+}
+
+.empty-state-icon {
+  font-size: 3rem;
+  color: #dee2e6;
+  margin-bottom: 15px;
+}
+
+.empty-state-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #495057;
+}
+
+.empty-state-message {
+  font-size: 0.9rem;
+  color: #6c757d;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .filter-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .filter-group {
+    min-width: 100%;
+  }
+
+  .view-mode-toggle {
+    margin-left: 0;
+    margin-top: 10px;
+  }
+
+  .access-log-table {
+    font-size: 0.8rem;
+  }
+
+  .access-log-table th,
+  .access-log-table td {
+    padding: 8px 6px;
+  }
+
+  .access-log-card-content {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 576px) {
+  .access-log-container {
+    padding: 10px;
+  }
+
+  .access-log-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .access-log-table {
+    display: none;
+  }
+
+  .access-log-card {
+    margin-bottom: 8px;
+  }
+}
+
+
+

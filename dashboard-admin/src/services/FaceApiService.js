@@ -280,8 +280,8 @@ class FaceApiService {
         ctx.fillStyle = name === 'Unknown' ? '#FF0000CC' : '#00FF00CC';
         ctx.fillRect(x, y - 30, width, 25);
         
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 14px Arial';
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = 'bold 14px Arial';
         const label = confidence ? `${name} (${Math.round(confidence * 100)}%)` : name;
         ctx.fillText(label, x + 5, y - 10);
       }
@@ -300,8 +300,8 @@ class FaceApiService {
           expressions[a] > expressions[b] ? a : b
         );
         
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '12px Arial';
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = '12px Arial';
         ctx.fillText(
           `${dominantExpression}: ${Math.round(expressions[dominantExpression] * 100)}%`,
           x, y + height + 20

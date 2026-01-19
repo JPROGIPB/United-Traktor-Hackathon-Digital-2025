@@ -1,16 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { 
-  ListGroup, Button, Badge, Row, Col, Card, Form,
-  InputGroup, Alert, Modal
-} from 'react-bootstrap';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { 
-  faBell, faCheck, faTimes, faTrash, faSearch,
-  faExclamationTriangle, faInfoCircle, faCheckCircle,
-  faClock, faFilter, faEnvelope
-} from '@fortawesome/free-solid-svg-icons';
+import { ListGroup, Button, Badge, Row, Col, Card, Form, InputGroup, Alert, Modal } from "react-bootstrap";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBell, faCheck, faTimes, faTrash, faSearch, faExclamationTriangle, faInfoCircle, faCheckCircle, faClock, faFilter, faEnvelope } from "@fortawesome/free-solid-svg-icons";
 
 import { fetchNotifications, markAsRead, deleteNotification } from "../services/NotificationService";
+import { useSettings } from '../contexts/SettingsContext';
 
 const Notifications = () => {
   const [notifications, setNotifications] = useState([]);
@@ -21,6 +15,7 @@ const Notifications = () => {
   const [selectedNotification, setSelectedNotification] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { t, language } = useSettings();
 
   // Load real-time data dari Firebase
   useEffect(() => {
@@ -33,7 +28,7 @@ const Notifications = () => {
     return () => {
       // Jika menggunakan onValue, kita perlu memutuskan listener
       // Biasanya onValue mengembalikan unsubscribe function
-      if (unsubscribe && typeof unsubscribe === 'function') {
+      if (unsubscribe && typeof unsubscribe === "function") {
         unsubscribe();
       }
     };
@@ -44,19 +39,19 @@ const Notifications = () => {
       await markAsRead(id);
       // Tidak perlu update state manual karena real-time update
     } catch (error) {
-      console.error('Error marking as read:', error);
-      alert('Gagal menandai notifikasi sebagai sudah dibaca');
+      console.error("Error marking as read:", error);
+      try { alert(t('delete_account')); } catch (e) {}
     }
   };
 
   const handleDeleteNotification = async (id) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus notifikasi ini?')) {
+    if (window.confirm(t('signout_confirm'))) {
       try {
         await deleteNotification(id);
         // Tidak perlu update state manual karena real-time update
       } catch (error) {
-        console.error('Error deleting notification:', error);
-        alert('Gagal menghapus notifikasi');
+        console.error("Error deleting notification:", error);
+        try { alert(t('saved_msg')); } catch (e) {}
       }
     }
   };
@@ -71,33 +66,41 @@ const Notifications = () => {
 
   // Format timestamp menjadi tanggal yang lebih readable
   const formatTimestamp = (timestamp) => {
-    if (!timestamp) return 'Unknown time';
-    const date = new Date(timestamp);
-    return date.toLocaleString('id-ID', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    if (!timestamp) return "Unknown time";
+    const n = Number(timestamp);
+    if (isNaN(n)) return "Unknown time";
+    try {
+      const date = new Date(n);
+      if (isNaN(date.getTime())) return "Unknown time";
+      return date.toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch (e) {
+      return "Unknown time";
+    }
   };
 
   // Filter data
-  const filteredNotifications = notifications.filter(n => {
-    const matchesSearch = n.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          n.message.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = filterType === "all" || n.type === filterType;
-    const matchesPriority = filterPriority === "all" || n.priority === filterPriority;
+  const filteredNotifications = notifications.filter((n) => {
+    const msg = n && n.message ? String(n.message) : "";
+    const matchesSearch = msg.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesReadStatus = showRead || !n.read;
-    return matchesSearch && matchesType && matchesPriority && matchesReadStatus;
+    // filter by type/priority if selected
+    const matchesType = filterType === 'all' || (n && n.type === filterType);
+    const matchesPriority = filterPriority === 'all' || (n && n.priority === filterPriority);
+    return matchesSearch && matchesReadStatus && matchesType && matchesPriority;
   });
 
   // Icon berdasarkan tipe notifikasi
   const getNotificationIcon = (type) => {
     switch (type) {
-      case 'access':
+      case "access":
         return faCheckCircle;
-      case 'guest':
+      case "guest":
         return faExclamationTriangle;
       default:
         return faInfoCircle;
@@ -107,18 +110,18 @@ const Notifications = () => {
   // Warna badge berdasarkan prioritas
   const getPriorityBadgeVariant = (priority) => {
     switch (priority) {
-      case 'high':
-        return 'danger';
-      case 'medium':
-        return 'warning';
+      case "high":
+        return "danger";
+      case "medium":
+        return "warning";
       default:
-        return 'secondary';
+        return "secondary";
     }
   };
 
   if (loading) {
     return (
-      <div className="d-flex justify-content-center align-items-center" style={{ height: '200px' }}>
+      <div className="d-flex justify-content-center align-items-center" style={{ height: "200px" }}>
         <div className="spinner-border text-primary" role="status">
           <span className="visually-hidden">Loading...</span>
         </div>
@@ -130,9 +133,9 @@ const Notifications = () => {
     <div>
       <h2>
         <FontAwesomeIcon icon={faBell} className="me-2" />
-        Notifikasi
+        {t('notifications_menu')}
         <Badge bg="primary" className="ms-2">
-          {notifications.filter(n => !n.read).length}
+          {notifications.filter((n) => !n.read).length}
         </Badge>
       </h2>
 
@@ -145,79 +148,45 @@ const Notifications = () => {
                 <InputGroup.Text>
                   <FontAwesomeIcon icon={faSearch} />
                 </InputGroup.Text>
-                <Form.Control
-                  type="text"
-                  placeholder="Cari notifikasi..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <Form.Control type="text" placeholder={language === 'id' ? 'Cari notifikasi...' : 'Search notifications...'} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
               </InputGroup>
             </Col>
             <Col md={3}>
-              <Form.Select
-                value={filterType}
-                onChange={(e) => setFilterType(e.target.value)}
-              >
-                <option value="all">Semua Tipe</option>
-                <option value="access">Akses Diberikan</option>
-                <option value="guest">Permintaan Tamu</option>
-                <option value="system">Sistem</option>
+              <Form.Select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+                <option value="all">{language === 'id' ? 'Semua Tipe' : 'All Types'}</option>
+                <option value="access">{language === 'id' ? 'Akses Diberikan' : 'Access Granted'}</option>
+                <option value="guest">{language === 'id' ? 'Permintaan Tamu' : 'Guest Request'}</option>
+                <option value="system">{language === 'id' ? 'Sistem' : 'System'}</option>
               </Form.Select>
             </Col>
             <Col md={3}>
-              <Form.Select
-                value={filterPriority}
-                onChange={(e) => setFilterPriority(e.target.value)}
-              >
-                <option value="all">Semua Prioritas</option>
-                <option value="high">Tinggi</option>
-                <option value="normal">Normal</option>
+              <Form.Select value={filterPriority} onChange={(e) => setFilterPriority(e.target.value)}>
+                <option value="all">{language === 'id' ? 'Semua Prioritas' : 'All Priorities'}</option>
+                <option value="high">{language === 'id' ? 'Tinggi' : 'High'}</option>
+                <option value="normal">{language === 'id' ? 'Normal' : 'Normal'}</option>
               </Form.Select>
             </Col>
           </Row>
-          <Form.Check
-            type="switch"
-            id="show-read-switch"
-            label="Tampilkan notifikasi yang sudah dibaca"
-            checked={showRead}
-            onChange={(e) => setShowRead(e.target.checked)}
-            className="mt-2"
-          />
+          <Form.Check type="switch" id="show-read-switch" label="Tampilkan notifikasi yang sudah dibaca" checked={showRead} onChange={(e) => setShowRead(e.target.checked)} className="mt-2" />
         </Card.Body>
       </Card>
 
       {/* List Notifikasi */}
-      {filteredNotifications.length === 0 ? (
+          {filteredNotifications.length === 0 ? (
         <Alert variant="info">
           <FontAwesomeIcon icon={faInfoCircle} className="me-2" />
-          {notifications.length === 0 ? 'Tidak ada notifikasi' : 'Tidak ada notifikasi yang sesuai dengan filter'}
+          {notifications.length === 0 ? (language === 'id' ? 'Tidak ada notifikasi' : 'No notifications') : (language === 'id' ? 'Tidak ada notifikasi yang sesuai dengan filter' : 'No notifications match the filter')}
         </Alert>
       ) : (
         <ListGroup>
           {filteredNotifications.map((n) => (
-            <ListGroup.Item
-              key={n.id}
-              action
-              onClick={() => handleViewNotification(n)}
-              className={!n.read ? 'fw-bold' : ''}
-            >
+            <ListGroup.Item key={n.id} action onClick={() => handleViewNotification(n)} className={!n.read ? "fw-bold" : ""}>
               <div className="d-flex justify-content-between align-items-start">
                 <div className="flex-grow-1">
                   <div className="d-flex align-items-center mb-1">
-                    <FontAwesomeIcon 
-                      icon={getNotificationIcon(n.type)} 
-                      className={`me-2 ${n.read ? 'text-muted' : 'text-primary'}`}
-                    />
-                    <span className={n.read ? 'text-muted' : ''}>
-                      {n.title}
-                    </span>
-                    {!n.read && (
-                      <FontAwesomeIcon 
-                        icon={faEnvelope} 
-                        className="text-primary ms-2" 
-                        title="Belum dibaca"
-                      />
-                    )}
+                    <FontAwesomeIcon icon={getNotificationIcon(n.type)} className={`me-2 ${n.read ? "text-muted" : "text-primary"}`} />
+                    <span className={n.read ? "text-muted" : ""}>{n.title}</span>
+                    {!n.read && <FontAwesomeIcon icon={faEnvelope} className="text-primary ms-2" title="Belum dibaca" />}
                   </div>
                   <div className="text-muted small mb-1">{n.message}</div>
                   <div className="text-muted small">
@@ -226,11 +195,8 @@ const Notifications = () => {
                   </div>
                 </div>
                 <div className="d-flex flex-column align-items-end">
-                  <Badge 
-                    bg={getPriorityBadgeVariant(n.priority)} 
-                    className="mb-1"
-                  >
-                    {n.priority}
+                  <Badge bg={getPriorityBadgeVariant(n.priority)} className="mb-1">
+                    {language === 'id' ? n.priority : n.priority}
                   </Badge>
                   <Button
                     variant="outline-danger"
@@ -254,10 +220,7 @@ const Notifications = () => {
       <Modal show={showModal} onHide={() => setShowModal(false)}>
         <Modal.Header closeButton>
           <Modal.Title>
-            <FontAwesomeIcon 
-              icon={getNotificationIcon(selectedNotification?.type)} 
-              className="me-2"
-            />
+            <FontAwesomeIcon icon={getNotificationIcon(selectedNotification?.type)} className="me-2" />
             {selectedNotification?.title}
           </Modal.Title>
         </Modal.Header>
@@ -268,20 +231,15 @@ const Notifications = () => {
             Waktu: {formatTimestamp(selectedNotification?.timestamp)}
           </div>
           <div className="text-muted small">
-            Prioritas: <Badge bg={getPriorityBadgeVariant(selectedNotification?.priority)}>
-              {selectedNotification?.priority}
-            </Badge>
+            Prioritas: <Badge bg={getPriorityBadgeVariant(selectedNotification?.priority)}>{selectedNotification?.priority}</Badge>
           </div>
         </Modal.Body>
         <Modal.Footer>
-          <Button 
-            variant="secondary" 
-            onClick={() => setShowModal(false)}
-          >
+          <Button variant="secondary" onClick={() => setShowModal(false)}>
             Tutup
           </Button>
           {selectedNotification && !selectedNotification.read && (
-            <Button 
+            <Button
               variant="primary"
               onClick={() => {
                 handleMarkAsRead(selectedNotification.id);
@@ -296,6 +254,7 @@ const Notifications = () => {
       </Modal>
     </div>
   );
+  // primary render returned earlier in this component
 };
 
 export default Notifications;

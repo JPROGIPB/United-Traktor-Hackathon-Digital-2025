@@ -12,36 +12,44 @@ import EmployeeData from './components/EmployeeData';
 import VisitorRequests from './components/VisitorRequests';
 import Notifications from './components/Notifications';
 import FaceDatabaseManager from './components/FaceDatabaseManager';
-import MLAnalytics from './components/MLAnalytics';
+import SystemAnalytics from './components/SystemAnalytics';
 import SmartDoorControl from './components/SmartDoorControl';
+import AccessLog from './components/AccessLog';
 import CameraTest from './components/CameraTest';
 import CameraFeed from './components/CameraFeed';
-import FaceLive from './components/FaceLive';
+import Settings from './components/Settings';
+import { useEffect } from 'react';
+import { SettingsProvider } from './contexts/SettingsContext';
 
 function App() {
+  // SettingsProvider will manage theme/language application globally
+  useEffect(() => {}, []);
   return (
-    <Router>
-      <div className="App">
-        <div className="d-flex">
-          <Sidebar />
-          <div className="main-content flex-grow-1">
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/security-access" element={<SecurityAccess />} />
-              <Route path="/employee-data" element={<EmployeeData />} />
-              <Route path="/visitor-requests" element={<VisitorRequests />} />
-              <Route path="/notifications" element={<Notifications />} />
-              <Route path="/face-database" element={<FaceDatabaseManager />} />
-              <Route path="/ml-analytics" element={<MLAnalytics />} />
-              <Route path="/smart-door" element={<SmartDoorControl />} />
-              <Route path="/camera-test" element={<CameraTest />} />
-              <Route path="/camera-feed" element={<CameraFeed />} />
-              <Route path="/face-live" element={<FaceLive />} />
-            </Routes>
+    <SettingsProvider>
+      <Router>
+        <div className="App">
+          <div className="d-flex">
+            <Sidebar />
+            <div className="main-content flex-grow-1">
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/security-access" element={<SecurityAccess />} />
+                <Route path="/employee-data" element={<EmployeeData />} />
+                <Route path="/visitor-requests" element={<VisitorRequests />} />
+                <Route path="/notifications" element={<Notifications />} />
+                <Route path="/face-database" element={<FaceDatabaseManager />} />
+                <Route path="/ml-analytics" element={<SystemAnalytics firebaseApp={undefined} />} />
+                <Route path="/access-log" element={<AccessLog />} />
+                <Route path="/smart-door" element={<SmartDoorControl />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/camera-test" element={<CameraTest />} />
+                <Route path="/camera-feed" element={<CameraFeed />} />
+              </Routes>
+            </div>
           </div>
         </div>
-      </div>
-    </Router>
+      </Router>
+    </SettingsProvider>
   );
 }
 

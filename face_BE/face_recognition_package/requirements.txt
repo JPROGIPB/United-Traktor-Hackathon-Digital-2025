@@ -1,0 +1,9 @@
+opencv-python
+face_recognition
+dlib==19.24.2
+numpy
+scikit-learn
+imutils
+joblib
+firebase-admin
+scikit-image

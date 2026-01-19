@@ -1,0 +1,30 @@
+.system-analytics {
+  padding: 18px;
+  color: var(--color-text);
+  font-family: Inter, Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial;
+}
+.sa-header { margin-bottom: 12px; }
+.sa-sub { color: var(--color-text-muted); font-size: 0.9rem }
+.sa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+.sa-card { background: var(--color-surface); border-radius: 12px; padding: 12px; border: 1px solid rgba(0,0,0,0.06); }
+.sa-card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.sa-device-name { font-weight:700; font-size:1.05rem }
+.sa-device-meta { color: var(--color-text-muted); font-size:0.85rem }
+.sa-sections { display:flex; flex-direction:column; gap:10px }
+.sa-section h6 { margin:0 0 6px 0; font-size:0.95rem }
+.sa-section dl { display:grid; grid-template-columns: 120px 1fr; gap:4px 8px; margin:0 }
+.sa-metric { margin-bottom:6px }
+.sa-value { font-weight:700 }
+.sa-progress { position:relative; height:10px; background:rgba(0,0,0,0.06); border-radius:8px; overflow:hidden }
+.sa-progress-bar { position:absolute; left:0; top:0; bottom:0; background: linear-gradient(90deg,#3b82f6,#06b6d4); width:20%; transition:width 450ms ease }
+.sa-progress-label { position:absolute; right:8px; top:-18px; font-size:0.75rem; color:var(--color-text-muted) }
+.sa-battery { display:flex; gap:10px; align-items:center }
+.sa-batt-pct { font-weight:700 }
+.sa-batt-volt { color:var(--color-text-muted); font-size:0.85rem }
+.sa-alerts { margin-top:12px }
+.sa-alert-row { background:#fff3cd; border:1px solid #ffeeba; padding:8px; border-radius:8px; margin-bottom:6px }
+.sa-alert-none { color:var(--color-text-muted); padding:8px }
+
+@media (max-width:600px) {
+  .sa-grid { grid-template-columns: 1fr }
+}

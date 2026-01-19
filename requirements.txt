@@ -1,0 +1,98 @@
+# Consolidated Python requirements for the project (model/backend)
+# NOTE: This file lists packages referenced by the face recognition backend and related
+# utilities. Some packages (notably `torch` and `dlib`) may require platform-specific
+# installation steps or prebuilt wheels (especially on Windows). See comments below.
+
+# Core computer vision / face recognition
+opencv-python
+face_recognition
+# dlib requires native build toolchain; on Windows prefer conda or prebuilt wheel
+dlib==19.24.2
+numpy
+scikit-learn
+imutils
+joblib
+scikit-image
+Pillow
+
+# Firebase admin SDK (Python)
+firebase-admin
+
+# Web backend
+flask
+flask-cors
+
+# YOLO / ultralytics (yolov8)
+ultralytics
+
+# PyTorch - choose correct wheel for your platform (CPU/GPU)
+# For best results, install torch following instructions at https://pytorch.org/get-started/locally/
+# and then install the rest of this requirements.txt. Example (CPU-only):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# If you want to let pip try, keep the following line; replace or pin version as needed.
+torch>=1.8.0
+torchvision
+# torchaudio is optional (only if needed)
+torchaudio
+
+# Utilities
+requests
+
+# --- End of file ---
+
+# -----------------------------------------------------------------------------
+# Frontend / Website (dashboard-admin) software requirements & quick setup
+# -----------------------------------------------------------------------------
+# The dashboard frontend is a React app (Create React App) located in
+# `dashboard-admin/`. Install Node.js (recommended Node 18 LTS) and npm.
+# On Windows, use the official Node installer or nvm-windows to manage versions.
+
+# Minimum recommended versions (as of this repo snapshot):
+# - Node.js: 18.x
+# - npm: 8.x or newer (bundled with Node 18)
+
+# Install dependencies (PowerShell example):
+#   cd dashboard-admin
+#   npm install
+
+# Dev / run commands:
+#   npm run start    # start development server (CRA)
+#   npm run build    # create production build
+#   npm run download-models  # helper: download face/tfjs models to public/models
+
+# Frontend packages (listed from dashboard-admin/package.json):
+# - react ^18.2.0
+# - react-dom ^18.2.0
+# - react-scripts 5.0.1
+# - firebase ^12.3.0
+# - face-api.js ^0.22.2
+# - @tensorflow/tfjs ^4.22.0
+# - @tensorflow/tfjs-backend-webgl ^4.10.0
+# - @tensorflow-models/coco-ssd ^2.2.3
+# - react-bootstrap ^2.8.0
+# - bootstrap ^5.3.0
+# - chart.js ^4.3.0
+# - react-chartjs-2 ^5.2.0
+# - axios ^1.11.0
+# - react-router-dom ^6.14.0
+# - react-day-picker ^8.7.0
+# - react-toastify ^11.0.5
+# - react-webcam ^7.2.0
+# - @fortawesome/react-fontawesome + icons
+
+# Additional developer tools & CLIs:
+# - Firebase CLI (firebase-tools) for deploying/emulating cloud functions and hosting
+#   Install: npm install -g firebase-tools
+# - Git (for source control)
+# - VS Code (recommended editor) and the Prettier / ESLint extensions
+
+# Browser & runtime notes:
+# - Frontend uses in-browser TFJS and face-api.js models stored in `public/models`.
+#   Ensure the `download-models` script has been run or `public/models` contains
+#   the required model files before using face detection/recognition in the browser.
+
+# Troubleshooting:
+# - If the dev server fails due to port or SSL issues, check firewall and that no
+#   other process is using port 3000. For CORS issues, the backend (face_BE) provides
+#   CORS headers in its Flask app; ensure the backend is running and reachable.
+

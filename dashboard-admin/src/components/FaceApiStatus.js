@@ -92,7 +92,7 @@ const FaceApiStatus = ({ onStatusChange }) => {
               <strong>Face API Status:</strong> {getStatusText()}
               {status === 'loading' && (
                 <div className="mt-1">
-                  <div className="progress" style={{ width: '200px', height: '4px' }}>
+                  <div className="progress progress-sm" style={{ width: '200px' }}>
                     <div 
                       className="progress-bar" 
                       style={{ width: `${progress}%` }}

@@ -114,8 +114,40 @@ const FaceDatabaseManager = () => {
   ];
 
   useEffect(() => {
-    setEmployees(sampleEmployees);
-    initializeFaceApi();
+    const load = async () => {
+      try {
+        const remote = await firebaseService.getEmployees();
+        if (Array.isArray(remote) && remote.length > 0) {
+          // normalize fields that UI expects
+          const mapped = remote.map((r, idx) => ({
+            id: r.id || `EMP${String(idx + 1).padStart(3, '0')}`,
+            name: r.name || r.fullName || 'Unknown',
+            email: r.email || r.emailAddress || '-',
+            phone: r.phone || '-',
+            department: r.department || r.dept || 'General',
+            position: r.position || r.job || '-',
+            accessLevel: r.accessLevel || 'authorized',
+            employeeId: r.employeeId || r.id || `EMP${String(idx + 1).padStart(3, '0')}`,
+            joinDate: r.joinDate || r.hireDate || '',
+            status: r.status || 'active',
+            faceImage: r.faceImage || r.photoUrl || 'https://via.placeholder.com/150x150/6c757d/ffffff?text=NA',
+            lastAccess: r.lastAccess || 'Never',
+            confidence: typeof r.confidence === 'number' ? r.confidence : 0
+          }));
+          setEmployees(mapped);
+        } else {
+          setEmployees(sampleEmployees);
+        }
+      } catch (err) {
+        console.warn('Failed to load employees from Firebase, using sample data', err.message);
+        setEmployees(sampleEmployees);
+      }
+
+      // Initialize face-api (keep existing behavior)
+      initializeFaceApi();
+    };
+
+    load();
   }, []);
 
   const initializeFaceApi = async () => {
@@ -430,10 +462,9 @@ const FaceDatabaseManager = () => {
                   </td>
                   <td>
                     <div className="d-flex align-items-center">
-                      <div 
-                        className={`badge ${employee.confidence > 0.9 ? 'bg-success' : 
+                      <div
+                        className={`badge confidence-dot ${employee.confidence > 0.9 ? 'bg-success' : 
                                        employee.confidence > 0.7 ? 'bg-warning' : 'bg-danger'}`}
-                        style={{ width: '20px', height: '20px', borderRadius: '50%' }}
                       />
                       <span className="ms-2">{(employee.confidence * 100).toFixed(1)}%</span>
                     </div>
